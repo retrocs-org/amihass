@@ -144,7 +144,7 @@ void amihass_recovery_notice(const char *what)
 {struct NDPanelField fields[2];struct NDPanel *p;static const char *buttons[]={"Continue"};int event;fields[0].label="Recovered";fields[0].value=what;fields[0].limit=0;fields[1].label="Next";fields[1].value="Loaded a complete backup. Save to keep it; Close leaves it unsaved.";fields[1].limit=0;p=nd_panel_open("AmiHASS - recovered configuration",fields,2,buttons,1);if(!p)return;for(;;){event=nd_panel_event(p);if(event==-1||event==100)break;nd_panel_wait(p,0,50);}nd_panel_close(p);}
 int amihass_general_edit(struct AmiHASSPreferences *prefs)
 {
- struct NDPanel *panel;struct NDPanelField fields[10];char poll[12],budget[12],*end;unsigned long interval,limit;int action,result=0,draft_low=prefs->low_memory,draft_push=prefs->push_updates,draft_remote=prefs->remote_security;
+ struct NDPanel *panel;struct NDPanelField fields[10];char poll[12],budget[12],*end;unsigned long interval,limit;int action,result=0,draft_notis=prefs->aminotis,draft_low=prefs->low_memory,draft_push=prefs->push_updates,draft_remote=prefs->remote_security;
  static const char *buttons[]={"Apply","Close","Dependencies"};
  sprintf(poll,"%u",prefs->connection.poll);sprintf(budget,"%u",prefs->background_budget);
 reopen_general:
@@ -153,12 +153,13 @@ reopen_general:
  fields[2].label="Low memory mode";fields[2].value=draft_low ? "1":"0";fields[2].limit=ND_PANEL_CHECKBOX;
  fields[3].label="Memory";fields[3].value="Reclaim unused libraries after 30 s idle.";fields[3].limit=0;
  fields[4].label="Polling preset";fields[4].value="";fields[4].limit=ND_PANEL_CHOICE;fields[5].label="Background/min";fields[5].value=budget;fields[5].limit=sizeof(budget);
- fields[6].label="Live updates";fields[6].value=draft_push ? "1":"0";fields[6].limit=ND_PANEL_CHECKBOX;fields[7].label="Transport";fields[7].value="Selected entities only; Low memory uses REST.";fields[7].limit=0;
+ fields[6].label="Live updates";fields[6].value=draft_push ? "1":"0";fields[6].limit=ND_PANEL_CHECKBOX;
  fields[8].label="Script doors";fields[8].value=draft_remote ? "1":"0";fields[8].limit=ND_PANEL_CHECKBOX;fields[9].label="Security";fields[9].value="Off: only Dashboard opens locks and covers.";fields[9].limit=0;
+ fields[7].label="AmiNotis alerts";fields[7].value=draft_notis ? "1":"0";fields[7].limit=ND_PANEL_CHECKBOX;
  panel=nd_panel_open("AmiHASS - General Settings",fields,10,buttons,3);
  if(panel){static const char *presets[]={"Economy (60s)","Balanced (30s)","Responsive (10s)","Custom",NULL};unsigned int preset=atoi(poll)==60 ? 0:atoi(poll)==30 ? 1:atoi(poll)==10 ? 2:3;nd_panel_choices(panel,4,presets,preset);for(;;){action=nd_panel_event(panel);if(action==-1 || action==101)break;
   if(action==5){unsigned int selected=nd_panel_choice(panel,4);if(selected<3){strcpy(poll,selected==0 ? "60":selected==1 ? "30":"10");nd_panel_set_input(panel,0,poll);}}
-  if(action==102){strncpy(budget,nd_panel_get(panel,5),sizeof(budget)-1);budget[sizeof(budget)-1]=0;strncpy(poll,nd_panel_get(panel,0),sizeof(poll)-1);poll[sizeof(poll)-1]=0;draft_push=nd_panel_toggle(panel,6);draft_low=nd_panel_toggle(panel,2);draft_remote=nd_panel_toggle(panel,8);nd_panel_close(panel);dependencies_ui();goto reopen_general;}
+  if(action==102){strncpy(budget,nd_panel_get(panel,5),sizeof(budget)-1);budget[sizeof(budget)-1]=0;strncpy(poll,nd_panel_get(panel,0),sizeof(poll)-1);poll[sizeof(poll)-1]=0;draft_notis=nd_panel_toggle(panel,7);draft_push=nd_panel_toggle(panel,6);draft_low=nd_panel_toggle(panel,2);draft_remote=nd_panel_toggle(panel,8);nd_panel_close(panel);dependencies_ui();goto reopen_general;}
   if(action==100){const char *number=nd_panel_get(panel,0);interval=strtoul(number,&end,10);
    if(!*number || *end || interval<10 || interval>3600){nd_panel_title(panel,"Use a poll interval from 10 to 3600 seconds");nd_panel_beep(panel);continue;}
    {const char *number=nd_panel_get(panel,5);limit=strtoul(number,&end,10);if(!*number||*end||limit>120){nd_panel_title(panel,"Background budget: 0 unlimited, or 1 to 120 per minute");continue;}}
@@ -167,6 +168,7 @@ reopen_general:
    if(prefs->low_memory!=nd_panel_toggle(panel,2)){prefs->low_memory=nd_panel_toggle(panel,2);prefs->dirty=1;}
    if(prefs->push_updates!=nd_panel_toggle(panel,6)){prefs->push_updates=nd_panel_toggle(panel,6);prefs->dirty=1;}
    if(prefs->remote_security!=nd_panel_toggle(panel,8)){prefs->remote_security=nd_panel_toggle(panel,8);prefs->dirty=1;}
+   if(prefs->aminotis!=nd_panel_toggle(panel,7)){prefs->aminotis=nd_panel_toggle(panel,7);prefs->dirty=1;}
    result=1;break;
   }nd_panel_wait(panel,0,5);}
   nd_panel_close(panel);

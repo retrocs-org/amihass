@@ -11,6 +11,12 @@
 #include "amihass_config.h"
 #include "nd_reply.h"
 #include "nd_interaction.h"
+/* Per-process opt-in scopes, keeping AmiHASSClient and wire ABI 1 unchanged. */
+static struct AHClientScope {struct AmiHASSClient *client;char key[64];} client_scopes[8];
+static const char *client_scope(const struct AmiHASSClient *c)
+{unsigned int i;for(i=0;i<8;++i)if(client_scopes[i].client==c)return client_scopes[i].key;return NULL;}
+int amihass_client_bind(struct AmiHASSClient *c,const char *source)
+{unsigned int i,slot=8,j;if(!c)return 0;for(i=0;i<8;++i){if(client_scopes[i].client==c){slot=i;break;}if(!client_scopes[i].client)slot=i;}if(!source||!source[0]){for(i=0;i<8;++i)if(client_scopes[i].client==c)memset(&client_scopes[i],0,sizeof(client_scopes[i]));return 1;}if(strcmp(source,"sample")){if(strlen(source)!=50||strncmp(source,"h:",2))return 0;for(j=2;j<50;++j)if(!strchr("0123456789abcdef",source[j]))return 0;}if(slot==8)return 0;client_scopes[slot].client=c;strcpy(client_scopes[slot].key,source);return 1;}
 static unsigned long ticks(void)
 {struct DateStamp d;DateStamp(&d);return ((unsigned long)d.ds_Days*1440UL+(unsigned long)d.ds_Minute)*3000UL+(unsigned long)d.ds_Tick;}
 void amihass_erase(void *p,unsigned long n)
@@ -22,7 +28,7 @@ static int client_entity_id(const char *id)
 static const char (*send_ids)[96];static unsigned int send_count;
 static int send_request(struct AmiHASSClient *c,int kind,const char *owner,const char *entity,const char *action,int offset,int refresh,const char *domain,const char *filter,const char *area,const char *label)
 {
- struct AmiHASSMessage *m;struct MsgPort *server;int sent=0;
+ struct AmiHASSMessage *m;struct MsgPort *server;const char *scope;int sent=0;
  if(label && (strlen(label)>63 || strcspn(label,"\r\n")!=strlen(label)))return 0;
  if(!c || c->pending || (area && (strlen(area)>95 || (kind!=AMIHASS_LIST && kind!=AMIHASS_DEVICES))))return 0;
  if(!c->port)c->port=nd_reply_port();if(!c->port)return 0;
@@ -30,7 +36,7 @@ static int send_request(struct AmiHASSClient *c,int kind,const char *owner,const
  m->magic=AMIHASS_MAGIC;m->abi=AMIHASS_ABI;m->kind=kind;m->offset=offset;m->refresh=refresh;
  if(owner){strncpy(m->owner,owner,sizeof(m->owner)-1);}if(entity){strncpy(m->entity,entity,sizeof(m->entity)-1);}if(action){strncpy(m->action,action,sizeof(m->action)-1);}
  if(domain)strncpy(m->domain,domain,sizeof(m->domain)-1);if(filter)strncpy(m->filter,filter,sizeof(m->filter)-1);
- if(area)strcpy(m->item.id,area);if(label)strcpy(m->item.name,label);
+ if(area)strcpy(m->item.id,area);if(label)strcpy(m->item.name,label);else if((scope=client_scope(c))!=NULL&&(kind==AMIHASS_QUERY||kind==AMIHASS_ACTION||kind==AMIHASS_SUBSCRIBE||kind==AMIHASS_SNAPSHOT||kind==AMIHASS_ATTRIBUTES||kind==AMIHASS_HISTORY||kind==AMIHASS_QUERY_MANY||kind==AMIHASS_SUBSCRIBE_MANY))strcpy(m->item.name,scope);
  if(send_ids){unsigned int i;for(i=0;i<send_count;++i)strcpy(m->items[i].id,send_ids[i]);m->count=(LONG)send_count;}
  m->msg.mn_Length=sizeof(*m);m->msg.mn_ReplyPort=c->port;
  Forbid();server=(kind!=AMIHASS_STOP && kind!=AMIHASS_STATUS && kind!=AMIHASS_DIAGNOSTICS && FindPort("AmiHASS.Maintenance")) ? NULL:FindPort(AMIHASS_PORT);if(server){PutMsg(server,(struct Message *)m);sent=1;}Permit();
@@ -59,7 +65,7 @@ struct AmiHASSMessage *amihass_reply(struct AmiHASSClient *c)
 {struct AmiHASSMessage *m;if(!c || !c->port)return NULL;m=(struct AmiHASSMessage *)GetMsg(c->port);if(m){c->pending=NULL;if(m->magic!=AMIHASS_MAGIC || m->abi!=AMIHASS_ABI || m->msg.mn_Length!=sizeof(*m) || m->count<0 || m->count>AMIHASS_PAGE || m->total<0){FreeVec(m);return NULL;}return m;}if(c->pending){unsigned long now=ticks(),waited=now-c->started;/* A clock step (SNTP at boot) shows up as a huge or negative wait: restart it. */if(waited>3000UL)c->started=now;else if(waited>500UL)amihass_client_close(c);}return NULL;}
 void amihass_client_close(struct AmiHASSClient *c)
 {
- struct AmiHASSMessage *m;if(!c || !c->port)return;
+ struct AmiHASSMessage *m;if(!c)return;amihass_client_bind(c,NULL);if(!c->port)return;
  release_selections(c->port);
  Forbid();while((m=(struct AmiHASSMessage *)GetMsg(c->port))!=NULL){c->pending=NULL;FreeVec(m);}
  if(c->pending)nd_reply_abandon(c->port);else nd_reply_delete(c->port);

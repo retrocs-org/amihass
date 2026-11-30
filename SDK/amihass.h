@@ -86,10 +86,14 @@
 #define AMIHASS_BUSY 6
 #define AMIHASS_UNSUPPORTED 7
 #define AMIHASS_UNAVAILABLE 8
+/* UNAVAILABLE with this state means a confirmed missing entity, not offline. */
+#define AMIHASS_STATE_ENTITY_MISSING "entity_missing"
 struct AmiHASSStatus {ULONG uptime,last_contact;LONG subscriptions,queued,connected;char server[160];};
 struct AmiHASSMessage {struct Message msg;ULONG magic,abi;LONG kind,result,offset,count,total,refresh;ULONG age;char owner[20],entity[96],action[20],domain[24],filter[64];struct AmiHASSEntity item,items[AMIHASS_PAGE];struct AmiHASSStatus status;};
 struct AmiHASSClient {struct MsgPort *port;struct AmiHASSMessage *pending;unsigned long started;};
 
+/* Optional source fingerprint checked by the service at request dispatch. */
+int amihass_client_bind(struct AmiHASSClient *client,const char *source);
 int amihass_send(struct AmiHASSClient *c,int kind,const char *owner,const char *entity,const char *action,int offset,int refresh,const char *domain,const char *filter);
 int amihass_subscribe(struct AmiHASSClient *c,const char *owner,const char *entity,unsigned int seconds);
 int amihass_unsubscribe(struct AmiHASSClient *c,const char *entity);

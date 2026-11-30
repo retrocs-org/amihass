@@ -51,8 +51,8 @@ def sections():
 def build():
     used = {'main'}
     parts = [(node_name(t, used), t, b) for t, b in sections()]
-    g = ['@database AmiHASS.guide', '@$VER: AmiHASS.guide 0.3 (24.11.2026)', '@author "NovaDock contributors"',
-         '@wordwrap', '@node Main "AmiHASS"', '@{b}AmiHASS 0.3@{ub} - Home Assistant for the Amiga', '',
+    g = ['@database AmiHASS.guide', '@$VER: AmiHASS.guide 0.4 (30.11.2026)', '@author "NovaDock contributors"',
+         '@wordwrap', '@node Main "AmiHASS"', '@{b}AmiHASS 0.4@{ub} - Home Assistant for the Amiga', '',
          'Choose a topic:', '']
     for name, title, _ in parts:
         g.append('  @{" %s " link %s}' % (inline(latin1(title)).replace('"', "'"), name))

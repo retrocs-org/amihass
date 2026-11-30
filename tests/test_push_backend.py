@@ -14,7 +14,7 @@ static void send_push(struct Backend *b,int kind){packet.msg.mn_Length=sizeof(pa
 # send_push needs the production handler declaration before its definition.
 stubs=stubs.replace('static void send_push','static void push_events(struct Backend *b);\nstatic void send_push')
 main=r'''
-int main(void){struct Backend *b=calloc(1,sizeof(*b));int a;struct AmiHASSMessage request;reload(b);connection_ok(b,now);b->network=b->network_known=1;b->next_network=now+60;b->push_enabled=1;b->push_port=(struct MsgPort*)1;
+int main(void){struct Backend *b=calloc(1,sizeof(*b));int a;struct AmiHASSMessage request;reload(b);connection_ok(b,now);b->network=b->network_known=1;b->next_network=now+60;b->push_enabled=1;b->push_port=(struct MsgPort*)1;assert(!notes_wanted(b,now));b->aminotis=1;assert(notes_wanted(b,now));b->aminotis=0;
  message_unused: a=subscription(b,"Push","light.desk");memset(&request,0,sizeof(request));strcpy(request.owner,"Push");strcpy(request.entity,"light.desk");assert(select_lease(b,&request,now,30));refresh_leases(b,now);
  memset(&packet,0,sizeof(packet));send_push(b,1);assert(!packet.stop&&packet.count==1&&!strcmp(packet.ids[0],"light.desk"));
  memset(&packet,0,sizeof(packet));strcpy(packet.entity.id,"light.desk");strcpy(packet.entity.state,"on");packet.controls.brightness=packet.controls.level_known=1;packet.controls.level=50;send_push(b,2);assert(b->subscriptions[a].pushed&&b->subscriptions[a].result==AMIHASS_OK&&b->subscriptions[a].controls.level==50&&b->push_updates==1);

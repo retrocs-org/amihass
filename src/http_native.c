@@ -33,7 +33,7 @@ unsigned long ah_http_build(const struct AHHttpRequest *r,char *out,unsigned lon
 {unsigned long n;unsigned int i;char host[140];
  if(r->port==(r->tls?443:80))strcpy(host,r->host);else sprintf(host,"%s:%d",r->host,r->port);
  n=strlen(r->path)+strlen(host)+r->body_len+160;for(i=0;i<r->headers;++i)n+=strlen(r->header[i])+2;if(n>=cap)return 0;
- sprintf(out,"%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: AmiHASS/0.3\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: keep-alive\r\n",r->post?"POST":"GET",r->path,host);
+ sprintf(out,"%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: AmiHASS/0.4\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: keep-alive\r\n",r->post?"POST":"GET",r->path,host);
  for(i=0;i<r->headers;++i){strcat(out,r->header[i]);strcat(out,"\r\n");}
  if(r->post)sprintf(out+strlen(out),"Content-Length: %lu\r\n",r->body_len);strcat(out,"\r\n");n=strlen(out);if(r->post){memcpy(out+n,r->body,r->body_len);n+=r->body_len;}out[n]=0;return n;}
 void ah_http_reader_init(struct AHHttpReader *r,unsigned long limit){memset(r,0,sizeof(*r));r->limit=limit;r->length=(unsigned long)-1;}

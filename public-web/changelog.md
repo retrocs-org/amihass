@@ -2,6 +2,25 @@
 
 Website changes are tracked separately from the application changelog.
 
+## AmiHASS 0.4
+
+### Features
+
+- Version-matched usage, requirements, SDK and change guides.
+- Published-release known issues and limits.
+- Compact device-controls reference and troubleshooting section.
+
+### Enhancements
+
+- Link each download, including earlier releases, to matching guides and known issues.
+
+- Label screenshots with their captured app version.
+- Explain published downloads versus development source.
+
+### Bug fixes
+
+- Make camera snapshot limitations explicit.
+
 ## AmiHASS 0.3
 
 ### Features

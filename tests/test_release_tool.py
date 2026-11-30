@@ -90,6 +90,8 @@ class ReleaseTests(unittest.TestCase):
         (self.root/'VERSION').write_text('VERSION=0.3\n')
         self.assertEqual(support.version(self.root),'0.3')
         (self.root/'VERSION').write_text('VERSION=0.4\n')
+        self.assertEqual(support.version(self.root),'0.4')
+        (self.root/'VERSION').write_text('VERSION=0.5\n')
         with self.assertRaises(support.ReleaseError):support.version(self.root)
 
     @patch("release_support.time.time", return_value=1795163518)
@@ -219,7 +221,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(b'Unpack AmiHASS.lha',mod.readme('Test Author','test@example.org','AmiHASS.lha'))
         with self.assertRaises(support.ReleaseError):mod.readme('Test Author','test@example.org','AmiHASS-0.1.lha')
         names=['AmiHASS.lha','AmiHASS.readme'];uploads=[]
-        for name in names:(self.root/name).write_bytes(name.encode())
+        for name in names:(self.root/name).write_bytes(mod.readme('Test Author','test@example.org','AmiHASS.lha') if name.endswith('.readme') else name.encode())
         class FTP:
             def __init__(self,*args,**kwargs):pass
             def __enter__(self):return self
@@ -230,7 +232,8 @@ class ReleaseTests(unittest.TestCase):
             def storbinary(self,command,reader):uploads.append((command,reader.read()))
         manifest={'aminet':True,'uploader':'test@example.org','aminet_files':{n:sha(self.root/n) for n in names}}
         adapter=release.Aminet(manifest,self.root,self.root/'receipt.json','a'*64,FTP)
-        adapter.publish();self.assertEqual([command for command,data in uploads],['STOR AmiHASS.lha','STOR AmiHASS.readme'])
+        with patch('aminet_rules.verify_archive'):adapter.publish()
+        self.assertEqual([command for command,data in uploads],['STOR AmiHASS.lha','STOR AmiHASS.readme'])
         adapter.publish();self.assertEqual(len(uploads),2)
 
     def test_stage_preserves_drawers_and_unrelated_files(self):

@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 /* The only attributes AmiHASS reads. Batched polls and push keep just these. */
-static const char *const attribute_keys[]={"friendly_name","unit_of_measurement","device_class","supported_color_modes","brightness","rgb_color","supported_features","percentage","code_format","current_position","volume_level","media_title","media_artist","temperature","min_temp","max_temp","target_temp_step","temperature_unit","hvac_modes"};
+static const char *const attribute_keys[]={"friendly_name","unit_of_measurement","device_class","supported_color_modes","brightness","rgb_color","supported_features","percentage","code_format","current_position","volume_level","media_title","media_artist","temperature","min_temp","max_temp","target_temp_step","temperature_unit","hvac_modes","color_temp_kelvin","min_color_temp_kelvin","max_color_temp_kelvin"};
 /* JSON scanning is bounded by caller-owned, NUL-terminated response buffers. */
 static const char *ws(const char *p){while(*p && strchr(" \r\n\t",*p))++p;return p;}
 static const char *strend(const char *p)
@@ -151,15 +151,23 @@ static int normalized_unit_text(const char *text,char unit[16])
 {if(!text)return 0;if(!strcmp(text,"C")||!strcmp(text,"\260C")||!strcmp(text,"\302\260C")){strcpy(unit,"C");return 1;}if(!strcmp(text,"F")||!strcmp(text,"\260F")||!strcmp(text,"\302\260F")){strcpy(unit,"F");return 1;}return 0;}
 static unsigned long media_features(const char *p)
 {const char *end;unsigned long v=0;if(!p||(end=skip(p,0))==NULL||p==end)return 0;while(p<end){unsigned int n=(unsigned char)*p++-'0';if(n>9||v>(2147483647UL-n)/10UL)return 0;v=v*10UL+n;}return v;}
+/* Whole Kelvin values avoid the hundredths parser's 10000-unit ceiling. */
+static int white_value(const char *p,long *value)
+{unsigned long n=0;const char *start=p;if(!p)return 0;while(*p>='0'&&*p<='9'){n=n*10+(unsigned int)(*p++-'0');if(n>40000)return 0;}if(p==start||*p||n<1000)return 0;*value=(long)n;return 1;}
+static int white_json(const char *p,long *value)
+{char number[8];const char *end;unsigned int n;if(!p||(end=skip(p,0))==NULL)return 0;n=(unsigned int)(end-p);if(n>=sizeof(number))return 0;memcpy(number,p,n);number[n]=0;return white_value(number,value);}
 void amihass_controls(const char *json,struct AHControls *c)
 {
- static const char *const keys[]={"supported_color_modes","brightness","rgb_color","supported_features","percentage","code_format","current_position","volume_level","media_title","media_artist","temperature","min_temp","max_temp","target_temp_step","temperature_unit","hvac_modes"};
- enum {MODES,BRIGHTNESS,RGB,FEATURES,PERCENT,CODE,POSITION,VOLUME,TITLE,ARTIST,TARGET,MIN,MAX,STEP,UNIT,HVAC};
+ static const char *const keys[]={"supported_color_modes","brightness","rgb_color","supported_features","percentage","code_format","current_position","volume_level","media_title","media_artist","temperature","min_temp","max_temp","target_temp_step","temperature_unit","hvac_modes","color_temp_kelvin","min_color_temp_kelvin","max_color_temp_kelvin"};
+ enum {MODES,BRIGHTNESS,RGB,FEATURES,PERCENT,CODE,POSITION,VOLUME,TITLE,ARTIST,TARGET,MIN,MAX,STEP,UNIT,HVAC,KELVIN,KMIN,KMAX};
  static const char *const top[]={"attributes"};
- struct AmiHASSEntity e;const char *a,*v[16],*p;long value,r,g,b;
- memset(c,0,sizeof(*c));if(!amihass_state(json,&e) || !members(json,top,&a,1) || !a || *a!='{' || !members(a,keys,v,16))return;
+ struct AmiHASSEntity e;const char *a,*v[19],*p;long value,r,g,b;
+ memset(c,0,sizeof(*c));if(!amihass_state(json,&e) || !members(json,top,&a,1) || !a || *a!='{' || !members(a,keys,v,19))return;
  if(!strncmp(e.id,"button.",7)||!strncmp(e.id,"input_button.",13)){c->press=1;}else if(!strncmp(e.id,"light.",6)){
   unsigned int modes=color_modes(v[MODES]);c->color=(modes&1)!=0;c->brightness=modes!=0;
+  {const char *q=v[MODES];int supported=0;char mode[24];if(q&&*q++=='[')while(*q&&*q!=']'){const char *end;q=ws(q);end=skip(q,0);if(!end)break;if(text(q,mode,sizeof(mode))&&!strcmp(mode,"color_temp"))supported=1;q=ws(end);if(*q==',')++q;else break;}
+   if(supported&&white_json(v[KMIN],&c->kelvin_min)&&white_json(v[KMAX],&c->kelvin_max)&&c->kelvin_min<c->kelvin_max){c->white_temperature=1;if(white_json(v[KELVIN],&value)&&value>=c->kelvin_min&&value<=c->kelvin_max){c->kelvin=value;c->kelvin_known=1;}}}
+
   if(number_value(v[BRIGHTNESS],&value)&&value>=0&&value<=25500){c->brightness=1;c->level_known=1;c->level=(int)((value+127)/255);}
   if(!strcmp(e.state,"off")){c->level=0;c->level_known=1;}c->rgb=0xffffff;
   p=v[RGB];if(p&&*p++=='['){unsigned int i;long *values[3];values[0]=&r;values[1]=&g;values[2]=&b;for(i=0;i<3;++i){const char *end;p=ws(p);end=skip(p,0);if(!end||!number_value(p,values[i])||*values[i]<0||*values[i]>25500)break;*values[i]=(*values[i]+50)/100;p=ws(end);if(i<2){if(*p++!=',')break;}}if(i==3&&*p==']'){c->color_known=1;c->rgb=((unsigned long)r<<16)|((unsigned long)g<<8)|(unsigned long)b;}}
@@ -214,6 +222,7 @@ int amihass_control_matches(const struct AHControls *c,const char *state,const c
  if(!strcmp(action,"Open cover"))return c->cover_open && !strcmp(state,"open");
  if(!strcmp(action,"Close cover"))return c->cover_close && !strcmp(state,"closed");
  if(!strcmp(action,"Stop cover"))return c->cover_stop && (!strcmp(state,"open") || !strcmp(state,"closed"));
+ if(!strncmp(action,"White ",6)){return c->white_temperature&&c->kelvin_known&&!strcmp(state,"on")&&white_value(action+6,&v)&&v==c->kelvin;}
  if(!strncmp(action,"Brightness ",11)){if(!c->brightness||!c->level_known||!amihass_number(action+11,&v))return 0;diff=c->level-v/100;return diff>=-1&&diff<=1&&!strcmp(state,v ? "on":"off");}
  if(!strncmp(action,"Color ",6)){if(!c->color||!c->color_known||strcmp(state,"on")||!color_value(action+6,&rgb))return 0;return rgb_close(rgb,c->rgb)||rgb_close(rgb_normalized(rgb),c->rgb);}
  if(!strncmp(action,"Temperature ",12)){if(!c->temperature||!c->unit[0]||!amihass_number(action+12,&v))return 0;diff=c->target-v;return diff>=-1&&diff<=1;}return 0;}
@@ -231,9 +240,10 @@ int amihass_control_allowed(const struct AHControls *c,const char *action)
  if(!strcmp(action,"Open cover"))return c->cover_open;
  if(!strcmp(action,"Close cover"))return c->cover_close;
  if(!strcmp(action,"Stop cover"))return c->cover_stop;
+ if(!strncmp(action,"White ",6))return c->white_temperature&&white_value(action+6,&value)&&value>=c->kelvin_min&&value<=c->kelvin_max;
  if(!strncmp(action,"Brightness ",11))return c->brightness&&amihass_number(action+11,&value)&&value>=0&&value<=10000&&value%100==0;if(!strncmp(action,"Color ",6))return c->color&&color_value(action+6,&rgb);if(!strncmp(action,"Temperature ",12))return c->temperature&&(!strcmp(c->unit,"C")||!strcmp(c->unit,"F"))&&amihass_number(action+12,&value)&&value>=c->minimum&&value<=c->maximum&&c->step>0&&((value-c->minimum)%c->step==0||value%c->step==0||value==c->maximum);return 1;}
 unsigned int amihass_control_items(const struct AHControls *c,struct AmiHASSEntity *items,unsigned int cap)
-{unsigned int n=0,i;const char *keys[]={"control.temperature","control.minimum","control.maximum","control.step"};long values[4];struct AmiHASSEntity *e;if(c->brightness&&n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.brightness");if(c->level_known)sprintf(e->state,"%d",c->level);else strcpy(e->state,"unknown");strcpy(e->unit,"%");}if(c->color&&n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.color");if(c->color_known)sprintf(e->state,"#%06lx",c->rgb);else strcpy(e->state,"unknown");}if(c->temperature){values[0]=c->target;values[1]=c->minimum;values[2]=c->maximum;values[3]=c->step;for(i=0;i<4&&n<cap;++i){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,keys[i]);amihass_number_text(values[i],e->state);strcpy(e->unit,c->unit);}}if(c->fan_speed && n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.fan_speed");if(c->speed_known)sprintf(e->state,"%d",c->speed);else strcpy(e->state,"unknown");strcpy(e->unit,"%");}
+{unsigned int n=0,i;const char *keys[]={"control.temperature","control.minimum","control.maximum","control.step"};long values[4];struct AmiHASSEntity *e;if(c->brightness&&n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.brightness");if(c->level_known)sprintf(e->state,"%d",c->level);else strcpy(e->state,"unknown");strcpy(e->unit,"%");}if(c->color&&n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.color");if(c->color_known)sprintf(e->state,"#%06lx",c->rgb);else strcpy(e->state,"unknown");}if(c->white_temperature){const char *ids[]={"control.white_kelvin","control.white_min","control.white_max"};long k[3];k[0]=c->kelvin;k[1]=c->kelvin_min;k[2]=c->kelvin_max;for(i=0;i<3&&n<cap;++i){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,ids[i]);if(!i&&!c->kelvin_known)strcpy(e->state,"unknown");else sprintf(e->state,"%ld",k[i]);strcpy(e->unit,"K");}}if(c->temperature){values[0]=c->target;values[1]=c->minimum;values[2]=c->maximum;values[3]=c->step;for(i=0;i<4&&n<cap;++i){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,keys[i]);amihass_number_text(values[i],e->state);strcpy(e->unit,c->unit);}}if(c->fan_speed && n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.fan_speed");if(c->speed_known)sprintf(e->state,"%d",c->speed);else strcpy(e->state,"unknown");strcpy(e->unit,"%");}
  if(c->position && n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.position");if(c->position_known)sprintf(e->state,"%d",c->position_value);else strcpy(e->state,"unknown");strcpy(e->unit,"%");}
  {const char *ids[]={"control.cover_open","control.cover_close","control.cover_stop"};int supported[3];supported[0]=c->cover_open;supported[1]=c->cover_close;supported[2]=c->cover_stop;for(i=0;i<3 && n<cap;++i)if(supported[i]){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,ids[i]);strcpy(e->state,"yes");}}
  {unsigned int flags=(c->media_play ? 1:0)|(c->media_pause ? 2:0)|(c->media_previous ? 4:0)|(c->media_next ? 8:0)|(c->media_volume ? 16:0);if(flags&&n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.media");sprintf(e->state,"%u",flags);}if(c->media_volume&&n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.media_volume");if(c->volume_known)sprintf(e->state,"%d",c->volume);else strcpy(e->state,"unknown");}if(c->media_title[0]&&n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.media_title");strcpy(e->name,c->media_title);}if(c->media_artist[0]&&n<cap){e=&items[n++];memset(e,0,sizeof(*e));strcpy(e->id,"control.media_artist");strcpy(e->name,c->media_artist);}}
@@ -260,7 +270,10 @@ void amihass_controls_items(const struct AmiHASSEntity *items,unsigned int count
  else if(!strcmp(e->id,"control.cover_close") && !strcmp(e->state,"yes"))c->cover_close=1;
  else if(!strcmp(e->id,"control.cover_stop") && !strcmp(e->state,"yes"))c->cover_stop=1;
  else if(!strcmp(e->id,"control.brightness")&&amihass_number(e->state,&v)&&v>=0&&v<=10000&&v%100==0){c->brightness=1;c->level_known=1;c->level=(int)(v/100);}
- else if(!strcmp(e->id,"control.brightness")&&!strcmp(e->state,"unknown")){c->brightness=1;}else if(!strcmp(e->id,"control.color")){c->color=1;c->color_known=color_value(e->state,&c->rgb);if(!c->color_known)c->rgb=0xffffff;}else if(amihass_number(e->state,&v)){if(!strcmp(e->id,"control.temperature")){c->target=v;mask|=1;strncpy(c->unit,e->unit,15);}if(!strcmp(e->id,"control.minimum")){c->minimum=v;mask|=2;}if(!strcmp(e->id,"control.maximum")){c->maximum=v;mask|=4;}if(!strcmp(e->id,"control.step")){c->step=v;mask|=8;}}}amihass_control_unit(c,NULL);c->temperature=mask==15&&c->unit[0]&&c->step>0&&c->minimum<c->maximum&&c->target>=c->minimum&&c->target<=c->maximum;}
+ else if(!strcmp(e->id,"control.brightness")&&!strcmp(e->state,"unknown")){c->brightness=1;}else if(!strcmp(e->id,"control.white_kelvin")){if(!strcmp(e->state,"unknown"))c->white_temperature=1;else if(white_value(e->state,&v)){c->white_temperature=c->kelvin_known=1;c->kelvin=v;}}
+ else if(!strcmp(e->id,"control.white_min")&&white_value(e->state,&v))c->kelvin_min=v;
+ else if(!strcmp(e->id,"control.white_max")&&white_value(e->state,&v))c->kelvin_max=v;
+ else if(!strcmp(e->id,"control.color")){c->color=1;c->color_known=color_value(e->state,&c->rgb);if(!c->color_known)c->rgb=0xffffff;}else if(amihass_number(e->state,&v)){if(!strcmp(e->id,"control.temperature")){c->target=v;mask|=1;strncpy(c->unit,e->unit,15);}if(!strcmp(e->id,"control.minimum")){c->minimum=v;mask|=2;}if(!strcmp(e->id,"control.maximum")){c->maximum=v;mask|=4;}if(!strcmp(e->id,"control.step")){c->step=v;mask|=8;}}}amihass_control_unit(c,NULL);c->temperature=mask==15&&c->unit[0]&&c->step>0&&c->minimum<c->maximum&&c->target>=c->minimum&&c->target<=c->maximum;if(c->white_temperature&&(c->kelvin_min<1000||c->kelvin_max>40000||c->kelvin_min>=c->kelvin_max)){c->white_temperature=c->kelvin_known=0;}}
 int amihass_action(const char *entity,const char *action,char path[96],char body[180])
 {
  char domain[32],number[40];const char *dot,*service=NULL,*target="homeassistant";unsigned int n;long value;unsigned long rgb;
@@ -278,6 +291,7 @@ int amihass_action(const char *entity,const char *action,char path[96],char body
   if(!strncmp(action,"Position ",9)){if(!amihass_number(action+9,&value) || value<0 || value>10000 || value%100)return 0;strcpy(path,"/api/services/cover/set_cover_position");sprintf(body,"{\"entity_id\":\"%s\",\"position\":%ld}",entity,value/100);return 1;}
   if(!strcmp(action,"Open cover"))service="open_cover";else if(!strcmp(action,"Close cover"))service="close_cover";else if(!strcmp(action,"Stop cover"))service="stop_cover";if(!service)return 0;sprintf(path,"/api/services/cover/%s",service);sprintf(body,"{\"entity_id\":\"%s\"}",entity);return 1;
  }
+ if(!strcmp(domain,"light")&&!strncmp(action,"White ",6)){if(!white_value(action+6,&value))return 0;strcpy(path,"/api/services/light/turn_on");sprintf(body,"{\"entity_id\":\"%s\",\"color_temp_kelvin\":%ld}",entity,value);return 1;}
  if(!strcmp(domain,"light")&&!strncmp(action,"Brightness ",11)){if(!amihass_number(action+11,&value)||value<0||value>10000||value%100)return 0;sprintf(path,"/api/services/light/turn_on");sprintf(body,"{\"entity_id\":\"%s\",\"brightness_pct\":%ld}",entity,value/100);return 1;}
  if(!strcmp(domain,"light")&&!strncmp(action,"Color ",6)){if(!color_value(action+6,&rgb))return 0;strcpy(path,"/api/services/light/turn_on");sprintf(body,"{\"entity_id\":\"%s\",\"rgb_color\":[%lu,%lu,%lu]}",entity,(rgb>>16)&255,(rgb>>8)&255,rgb&255);return 1;}
  if(!strcmp(domain,"climate")&&!strncmp(action,"Temperature ",12)){if(!amihass_number(action+12,&value)||value < -10000||value>100000)return 0;amihass_number_text(value,number);strcpy(path,"/api/services/climate/set_temperature");sprintf(body,"{\"entity_id\":\"%s\",\"temperature\":%s}",entity,number);return 1;}

@@ -8,6 +8,28 @@ const AH_RELEASE_TTL = 300;
 const AH_RELEASE_RETRY = 60;
 const AH_RELEASE_STALE = 86400;
 
+/** Paths are owned by the site; tags must match the validated release format. */
+function ah_guide_url(?array $release, string $path): string
+{
+    $allowed = ['docs/USAGE.md', 'REQUIREMENTS.txt', 'SDK', 'SDK/example.c', 'ARexx', 'LICENSE.MD', 'CHANGELOG.MD'];
+    if (!in_array($path, $allowed, true)) throw new InvalidArgumentException('Unknown guide');
+    $tag = $release['tag'] ?? 'main';
+    if ($tag !== 'main' && (!is_string($tag) || !preg_match('/^v?[0-9]{1,6}\.[0-9]{1,6}(?:\.[0-9]{1,6})?$/D', $tag))) throw new InvalidArgumentException('Invalid release tag');
+    $kind = in_array($path, ['SDK', 'ARexx'], true) ? 'tree' : 'blob';
+    return AH_RELEASE_HOME . '/' . $kind . '/' . rawurlencode($tag) . '/' . $path;
+}
+function ah_guide_issues(?array $release): array
+{
+    if ($release === null) return ['Release information is unavailable. Guides describe development source.'];
+    $issues = ['Cameras provide still snapshots; video streaming is not supported.', 'Locks requiring a PIN remain read-only.'];
+    if (($release['version'] ?? '') === '0.3') array_unshift($issues, 'In 0.3, Health may not open at 640×256. Use a taller Workbench screen. A fix is in development.');
+    return $issues;
+}
+function ah_render_download_guides(array $release, bool $issues = true): void
+{
+    ?><div class="release-links" aria-label="<?= ah_html('AmiHASS ' . $release['version'] . ' documentation') ?>"><a href="<?= ah_html(ah_guide_url($release, 'docs/USAGE.md')) ?>">Usage guide</a><a href="<?= ah_html(ah_guide_url($release, 'REQUIREMENTS.txt')) ?>">Requirements</a><a href="<?= ah_html(ah_guide_url($release, 'CHANGELOG.MD')) ?>">Changes</a></div><?php if ($issues): ?><details class="setup-details"><summary>Known issues and limits for <?= ah_html($release['version']) ?></summary><ul><?php foreach (ah_guide_issues($release) as $issue): ?><li><?= ah_html($issue) ?></li><?php endforeach; ?></ul></details><?php endif; ?><?php
+}
+
 function ah_html(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -41,7 +63,7 @@ function ah_release_fetch(string $endpoint): array
 {
     if (!in_array($endpoint, ['latest', 'history'], true)) throw new InvalidArgumentException('Unknown release endpoint');
     $url = AH_RELEASE_API . ($endpoint === 'latest' ? '/latest' : '?per_page=20');
-    $headers = ['User-Agent: AmiHASS-website/0.3', 'Accept: application/vnd.github+json'];
+    $headers = ['User-Agent: AmiHASS-website/0.4', 'Accept: application/vnd.github+json'];
     if (function_exists('curl_init')) {
         $handle = curl_init($url);
         if ($handle === false) return ['status' => 0];
@@ -227,9 +249,9 @@ function ah_render_downloads(array $catalog): void
     if ($extras) {
         ?><div class="asset-list"><?php foreach ($extras as $asset): ?><div class="asset-row"><div><h4><?= ah_html($asset['name']) ?></h4></div><?php ah_render_asset($latest, $asset, 'Download archive ↓'); ?></div><?php endforeach; ?></div><?php
     }
-    ?><div class="release-links"><a href="<?= ah_html($latest['url']) ?>">Release notes ↗</a><a href="<?= AH_RELEASE_HOME ?>/archive/refs/tags/<?= rawurlencode($latest['tag']) ?>.zip">Source ZIP</a><a href="<?= AH_RELEASE_HOME ?>/archive/refs/tags/<?= rawurlencode($latest['tag']) ?>.tar.gz">Source tar.gz</a><a href="<?= AH_RELEASE_HOME ?>/releases">All releases ↗</a></div></article><?php
+    ?><div class="release-links"><a href="<?= ah_html($latest['url']) ?>">Release notes ↗</a><a href="<?= AH_RELEASE_HOME ?>/archive/refs/tags/<?= rawurlencode($latest['tag']) ?>.zip">Source ZIP</a><a href="<?= AH_RELEASE_HOME ?>/archive/refs/tags/<?= rawurlencode($latest['tag']) ?>.tar.gz">Source tar.gz</a><a href="<?= AH_RELEASE_HOME ?>/releases">All releases ↗</a></div><?php ah_render_download_guides($latest, false); ?></article><?php
     if ($catalog['older']) {
-        ?><details class="older-releases"><summary>Earlier releases</summary><?php foreach ($catalog['older'] as $release): ?><article class="older-release"><header><strong>AmiHASS <?= ah_html($release['version']) ?></strong><small>Published <?= gmdate('Y-m-d', $release['published_at']) ?></small></header><ul><?php foreach (ah_release_archives($release) as $asset): $sum = ah_release_checksum($release, $asset); ?><li><a href="<?= ah_html($asset['url']) ?>"><?= ah_html($asset['name']) ?></a><small> · <?= ah_html(ah_release_size($asset['size']) . ' · ' . ah_release_count($asset['downloads'])) ?></small><?php if ($sum !== null): ?> · <a href="<?= ah_html($sum['url']) ?>">SHA-256</a><?php endif; ?></li><?php endforeach; ?></ul><a href="<?= ah_html($release['url']) ?>">Release notes ↗</a></article><?php endforeach; ?></details><?php
+        ?><details class="older-releases"><summary>Earlier releases</summary><?php foreach ($catalog['older'] as $release): ?><article class="older-release"><header><strong>AmiHASS <?= ah_html($release['version']) ?></strong><small>Published <?= gmdate('Y-m-d', $release['published_at']) ?></small></header><ul><?php foreach (ah_release_archives($release) as $asset): $sum = ah_release_checksum($release, $asset); ?><li><a href="<?= ah_html($asset['url']) ?>"><?= ah_html($asset['name']) ?></a><small> · <?= ah_html(ah_release_size($asset['size']) . ' · ' . ah_release_count($asset['downloads'])) ?></small><?php if ($sum !== null): ?> · <a href="<?= ah_html($sum['url']) ?>">SHA-256</a><?php endif; ?></li><?php endforeach; ?></ul><a href="<?= ah_html($release['url']) ?>">Release notes ↗</a><?php ah_render_download_guides($release); ?></article><?php endforeach; ?></details><?php
     }
 }
 

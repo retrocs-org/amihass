@@ -149,7 +149,7 @@ Clients should check advertised bounds and step locally. The bridge also rejects
 unsupported parameters, out-of-range targets, stale states and unavailable
 entities. WAIT means queued, not successful: query again for confirmed state.
 On/off-only lights remain valid clients but have no brightness or RGB controls.
-Color-temperature-only lights have brightness but no RGB selector. Climate
+Color-temperature-only lights have brightness and a White Kelvin selector, without an RGB selector. Climate
 single-target changes preserve HVAC mode; dual heat/cool ranges are not included.
 
 `AMIHASS_QUERY_FRESH` starts one fresh state read. Follow it with ordinary QUERY
@@ -407,3 +407,18 @@ memory.low. Discovery describes the last catalogue request independently of
 server connectivity. Tracked memory includes the broker, entity/lease buffers
 and encoded camera cache, excluding transport/TLS worker allocations. STATUS
 last_contact plus reply age identifies the most recent successful response.
+
+## Source-bound requests and white temperature (0.4)
+
+`amihass_client_bind(client, key)` scopes future state, action, snapshot,
+attribute, history and batch requests. Use `source_identity.h` to derive the key
+from the intended status.server, or `sample` for Sample data. Close clears the
+binding; up to eight bound clients can coexist in one process. The service checks
+before dispatch and propagates the key through batches. A mismatch returns
+AMIHASS_STALE / source_mismatch. Legacy client and message structures keep ABI 1.
+
+`White <whole Kelvin>` maps to light.turn_on with color_temp_kelvin. A light must
+advertise color_temp and valid min/max_color_temp_kelvin. Metadata uses
+control.white_kelvin, control.white_min and control.white_max (K). Unknown current
+Kelvin never counts as confirmation. Supported ranges are bounded to 1000–40000 K.
+The Dashboard verifies capabilities and requires exact Kelvin/on-state readback.

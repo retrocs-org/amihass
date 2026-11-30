@@ -51,7 +51,7 @@ def binaries(root):
 def version(root):
     values=dict(line.split('=',1) for line in (root/'VERSION').read_text().splitlines() if '=' in line)
     result=values.get('VERSION','')
-    if result not in ('0.1', '0.2', '0.3'):raise ReleaseError('App version remains pinned to 0.3 until the maintainer requests a change')
+    if result not in ('0.1', '0.2', '0.3', '0.4'):raise ReleaseError('App version remains pinned to 0.4 until the maintainer requests a change')
     return result
 
 def source_files(root):

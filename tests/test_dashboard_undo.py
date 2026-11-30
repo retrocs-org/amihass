@@ -13,7 +13,7 @@ code=r'''
 #define MEMF_CLEAR 2
 static unsigned int page_poll;
 #define TILE_REFRESH(d,i) ((d)->layout.tiles[(i)].refresh ? (d)->layout.tiles[(i)].refresh:page_poll)
-struct Dash {struct AHDashboardLayout layout;struct AHDashboardBook book,*undo;int undo_dirty,dirty,selected,round;unsigned int row_offset;int results[24],received[24];struct AHControls controls[24];unsigned long status_due;char status[160];};
+struct Dash {struct AHDashboardLayout layout;struct AHDashboardBook book,*undo;int undo_dirty,dirty,selected,round,settings_restored;unsigned int row_offset;int results[24],received[24];struct AHControls controls[24];unsigned long status_due;char status[160];};
 static int mode;static void *AllocVec(size_t n,int flags){(void)flags;return calloc(1,n);}static void FreeVec(void *p){free(p);}static void pause_client(struct Dash *d){(void)d;}static void ui_close(struct Dash *d){(void)d;}static int ui_open(struct Dash *d){(void)d;return 1;}static void update(struct Dash *d){(void)d;}
 static void edit_tile(struct Dash *d){if(mode){strcpy(d->layout.tiles[0].label,"Changed");d->dirty=1;}}
 static void edit_layout(struct Dash *d){edit_tile(d);}static void drop_tile(struct Dash *d){(void)d;}static void control_dialog(struct Dash *d){(void)d;}static void edit_pages(struct Dash *d){d->book.current=1;d->layout=d->book.pages[1];}

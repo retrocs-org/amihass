@@ -12,7 +12,8 @@ code=r'''
 #define AMIHASS_BUSY 3
 struct AmiHASSClient {void *pending;};
 struct AmiHASSMessage {int result;long offset,total;struct {char updated[20];}item;};
-struct AHCameraThumbs {int loading,fresh;unsigned long ticks,next,total,offset;time_t started;struct AmiHASSClient client;char status[96],entity[96],version[20];unsigned char *data;};
+struct AHCameraThumbs {int loading,fresh;unsigned long ticks,next,total,offset;time_t started;struct AmiHASSClient client;char source[64],status[96],entity[96],version[20];unsigned char *data;};
+static int amihass_client_bind(struct AmiHASSClient *c,const char *s){(void)c;(void)s;return 1;}
 static int closes,frees,mode;static time_t fixture_now=100;
 static time_t mock_time(time_t *p){(void)p;return fixture_now;}
 #define time mock_time

@@ -21,7 +21,7 @@ struct IntuitionBase *IntuitionBase=NULL;
 struct Library *GadToolsBase=NULL;
 struct LogView {
  struct Screen *screen;struct Window *window;struct Gadget *gadgets,*list,*status;APTR visual;
- struct List labels;struct Node nodes[AH_LOG_LINES];char lines[AH_LOG_LINES][160],summary[100];int count,first,columns,client_mode;
+ struct List labels;struct Node nodes[AH_LOG_LINES];char lines[AH_LOG_LINES][160],summary[100];int count,first,columns,client_mode,timeline;
 };
 static void add_log_line(struct LogView *view,const char *line)
 {
@@ -43,7 +43,7 @@ static void read_log(struct LogView *view,const char *path)
   n=(unsigned int)strlen(line);if(n && line[n-1]!='\n'){while((ch=fgetc(file))!=EOF && ch!='\n'){} }
   line[strcspn(line,"\r\n")]=0;if(!line[0])continue;
   for(i=0;line[i];++i)if((unsigned char)line[i]<32 || (unsigned char)line[i]==127)line[i]=' ';
-  add_log_line(view,line);
+  if(!view->timeline||ah_log_connection_line(line))add_log_line(view,line);
  }
  fclose(file);
 }
@@ -61,7 +61,7 @@ static void refresh_log(struct LogView *view)
 {
  char summary[100];GT_SetGadgetAttrs(view->list,view->window,NULL,GTLV_Labels,~0UL,TAG_DONE);
  view->count=view->first=0;read_log(view,AH_LOG_PREVIOUS);read_log(view,AH_LOG_FILE);
- if(view->count)sprintf(summary,ah_txf("%d recent log lines - AmiHASS service and connections"),view->count);
+ if(view->timeline&&view->count)snprintf(summary,sizeof(summary),"Connection timeline: %d lines; oldest first, latest at bottom",view->count);else if(view->count)sprintf(summary,ah_txf("%d recent log lines - AmiHASS service and connections"),view->count);
  else{add_log_line(view,"No logs yet. Start the service or test a connection.");strcpy(summary,"AmiHASS local logs - no events recorded yet");}
  publish_lines(view,summary,1);
 }
@@ -83,9 +83,9 @@ static int event_view(int diagnostics,int selftest)
 {
  struct AmiHASSClient client;struct AmiHASSMessage *reply;int pending=0;
  struct LogView *view;struct Gadget *last;struct NewGadget ng;struct IntuiMessage *msg;struct TextAttr font={(STRPTR)"topaz.font",8,0,0};
- ULONG cls;UWORD id,code;int width,height,top,done=0,i,success=0;static const char *buttons[]={"Refresh","Close"};static const char *categories[]={"Totals","Clients","RAM","HTTP","Transport","Cameras",NULL};
+ ULONG cls;UWORD id,code;int width,height,top,done=0,i,success=0;static const char *buttons[]={"Refresh","Close"};static const char *log_categories[]={"Connection timeline","All events",NULL};static const char *categories[]={"Totals","Clients","RAM","HTTP","Transport","Cameras",NULL};
  memset(&client,0,sizeof(client));
- view=AllocVec(sizeof(*view),MEMF_PUBLIC|MEMF_CLEAR);if(!view)return 0;view->client_mode=diagnostics==2;
+ view=AllocVec(sizeof(*view),MEMF_PUBLIC|MEMF_CLEAR);if(!view)return 0;view->client_mode=diagnostics==2;view->timeline=!diagnostics;
  IntuitionBase=(struct IntuitionBase *)OpenLibrary("intuition.library",39);GadToolsBase=OpenLibrary("gadtools.library",39);if(!IntuitionBase || !GadToolsBase)goto finished;
  view->screen=LockPubScreen("Workbench");if(!view->screen)goto finished;
  width=view->screen->Width-24;if(width>740)width=740;if(width<280)goto finished;
@@ -102,7 +102,7 @@ static int event_view(int diagnostics,int selftest)
  view->status=last=CreateGadget(TEXT_KIND,last,&ng,GTTX_Text,(ULONG)ah_tx((const char *)("Reading AmiHASS service logs...")),TAG_DONE);if(!last)goto finished;
  for(i=0;i<2;++i){ng.ng_LeftEdge=width-228+i*108;ng.ng_TopEdge=height-32;ng.ng_Width=100;ng.ng_Height=22;ng.ng_GadgetID=100+i;ng.ng_GadgetText=(STRPTR)ah_tx((const char *)((STRPTR)buttons[i]));ng.ng_Flags=PLACETEXT_IN;
   last=CreateGadget(BUTTON_KIND,last,&ng,TAG_DONE);if(!last)goto finished;}
- if(diagnostics){ng.ng_LeftEdge=12;ng.ng_GadgetID=102;ng.ng_GadgetText=(STRPTR)ah_tx((const char *)(NULL));ng.ng_Width=176;last=CreateGadget(CYCLE_KIND,last,&ng,GTCY_Labels,(ULONG)ah_tx_labels((const char **)(categories)),GTCY_Active,view->client_mode,TAG_DONE);if(!last)goto finished;}
+ {ng.ng_LeftEdge=12;ng.ng_GadgetID=102;ng.ng_GadgetText=(STRPTR)ah_tx((const char *)(NULL));ng.ng_Width=176;last=CreateGadget(CYCLE_KIND,last,&ng,GTCY_Labels,(ULONG)ah_tx_labels((const char **)(diagnostics ? categories:log_categories)),GTCY_Active,view->client_mode,TAG_DONE);if(!last)goto finished;}
  if(diagnostics){ng.ng_LeftEdge=196;ng.ng_GadgetID=103;ng.ng_GadgetText=(STRPTR)ah_tx((const char *)("Export"));ng.ng_Width=80;last=CreateGadget(BUTTON_KIND,last,&ng,TAG_DONE);if(!last)goto finished;}
  view->window=OpenWindowTags(NULL,WA_Title,(ULONG)ah_tx((const char *)((diagnostics ? "AmiHASS - Diagnostics":"AmiHASS - Server logs"))),WA_PubScreen,(ULONG)view->screen,
   WA_Left,(view->screen->Width-width)/2,WA_Top,view->screen->BarHeight+10,WA_Width,width,WA_Height,height,
@@ -130,6 +130,7 @@ static int event_view(int diagnostics,int selftest)
   cls=msg->Class;code=msg->Code;id=cls==IDCMP_GADGETUP && msg->IAddress ? ((struct Gadget *)msg->IAddress)->GadgetID:0;GT_ReplyIMsg(msg);
   if(cls==IDCMP_CLOSEWINDOW || (cls==IDCMP_RAWKEY && code==0x45) || id==101){done=1;break;}
   if(id==103&&diagnostics){amihass_client_close(&client);pending=0;export_report();}
+  if(id==102&&!diagnostics&&code<2){view->timeline=code==0;refresh_log(view);}
   if(id==102&&diagnostics&&code<6){view->client_mode=code;pending=start_diagnostics(view,&client);}
   if(id==100){if(diagnostics)pending=start_diagnostics(view,&client);else refresh_log(view);}
  }ah_port_wait(view->window->UserPort,amihass_client_signal(&client),5);}

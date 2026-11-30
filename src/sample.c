@@ -15,6 +15,7 @@ void ah_sample_init(struct AHSample *s)
  unsigned int i;char json[700],id[96];const struct AHBrowserEntity *e;const char *dot;
  memset(s,0,sizeof(*s));for(i=0;i<AH_SAMPLE_COUNT;++i){e=ah_browser_entity(i);if(!e)break;dot=strchr(e->id,'.');sprintf(id,"%.*s.amihass_sample_%s",(int)(dot-e->id),e->id,dot+1);
  sprintf(json,"{\"entity_id\":\"%s\",\"state\":\"%s\",\"attributes\":%s}",id,e->state,e->attributes);amihass_state(json,&s->entities[i]);amihass_controls(json,&s->controls[i]);amihass_control_unit(&s->controls[i],NULL);s->remembered_level[i]=s->controls[i].level>0 ? s->controls[i].level:100;strcpy(s->entities[i].name,e->name);strcpy(s->entities[i].updated,"Sample initial state");}
+{unsigned int k;for(k=0;k<AH_SAMPLE_COUNT;++k)if(!strncmp(s->entities[k].id,"light.",6)){s->controls[k].white_temperature=s->controls[k].kelvin_known=1;s->controls[k].kelvin=3000;s->controls[k].kelvin_min=2000;s->controls[k].kelvin_max=6500;}}
 }
 static int sample_label(const char *label,const struct AmiHASSEntity *e)
 {if(!*label||!strcmp(label,"amiga"))return 1;if(!strcmp(label,"lighting"))return !strncmp(e->id,"light.",6);if(!strcmp(label,"climate"))return !strncmp(e->id,"climate.",8)||!strncmp(e->id,"sensor.",7);if(!strcmp(label,"media"))return !strncmp(e->id,"media_player.",13);return 0;}
@@ -37,7 +38,7 @@ void ah_sample_request(struct AHSample *s,struct AmiHASSMessage *m,unsigned long
  }else if(m->kind==AMIHASS_QUERY || m->kind==AMIHASS_ACTION){
   if(!m->owner[0]){m->result=AMIHASS_UNCONFIGURED;return;}
   for(i=0;i<AH_SAMPLE_COUNT;++i)if(!strcmp(s->entities[i].id,m->entity))break;
-  if(i==AH_SAMPLE_COUNT){m->result=AMIHASS_UNCONFIGURED;return;}e=&s->entities[i];
+  if(i==AH_SAMPLE_COUNT){m->result=AMIHASS_UNCONFIGURED;if(m->kind==AMIHASS_QUERY&&amihass_entity_id(m->entity)&&strstr(m->entity,".amihass_sample_")){m->result=AMIHASS_UNAVAILABLE;memset(&m->item,0,sizeof(m->item));strcpy(m->item.id,m->entity);strcpy(m->item.state,AMIHASS_STATE_ENTITY_MISSING);}return;}e=&s->entities[i];
   if(m->kind==AMIHASS_ACTION){
    if(!amihass_action(e->id,m->action,path,body)||!amihass_control_allowed(&s->controls[i],m->action)){m->result=AMIHASS_UNSUPPORTED;return;}
    if(!amihass_available(e) && strncmp(e->id,"scene.",6)){m->result=AMIHASS_UNAVAILABLE;return;}
@@ -50,6 +51,7 @@ void ah_sample_request(struct AHSample *s,struct AmiHASSMessage *m,unsigned long
    else if(!strcmp(m->action,"Next")||!strcmp(m->action,"Previous")){strcpy(s->controls[i].media_title,!strcmp(m->action,"Next") ? "Next sample track":"Previous sample track");}
    else if(!strncmp(m->action,"Volume ",7)){s->controls[i].volume_known=1;s->controls[i].volume=atoi(m->action+7);}
    else if(!strncmp(m->action,"Brightness ",11)){s->controls[i].level_known=1;s->controls[i].level=atoi(m->action+11);strcpy(e->state,s->controls[i].level ? "on":"off");}
+   else if(!strncmp(m->action,"White ",6)){s->controls[i].kelvin_known=1;s->controls[i].kelvin=atol(m->action+6);strcpy(e->state,"on");}
    else if(!strncmp(m->action,"Color ",6)){s->controls[i].color_known=1;s->controls[i].rgb=strtoul(m->action+7,NULL,16);strcpy(e->state,"on");if(!s->controls[i].level)s->controls[i].level=100;}
    else if(!strncmp(m->action,"Fan speed ",10)){s->controls[i].speed_known=1;s->controls[i].speed=atoi(m->action+10);strcpy(e->state,s->controls[i].speed ? "on":"off");}
    else if(!strncmp(m->action,"Position ",9)){s->controls[i].position_known=1;s->controls[i].position_value=atoi(m->action+9);strcpy(e->state,s->controls[i].position_value ? "open":"closed");}

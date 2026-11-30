@@ -1,0 +1,6 @@
+{
+  "name": "AmiHASS 0.4 sample discovery, idle and camera performance",
+  "application": "QATests:AmiHASSPerformanceCheck",
+  "timeoutSeconds": 180,
+  "expectedReturnCode": 0
+}

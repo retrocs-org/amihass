@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,subprocess,tempfile
 root=Path(__file__).resolve().parents[1]
-s=(root/'src/dashboard.c').read_text();a=s.index('static int template_dialog(');b=s.index('static void edit_layout(',a)
+s=(root/'src/dashboard.c').read_text();a=s.index('static int template_dialog(');b=s.index('static void source_settings(',a)
 code=r'''
 #include <assert.h>
 #include <stdio.h>

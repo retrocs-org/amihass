@@ -15,13 +15,14 @@
 #include <devices/inputevent.h>
 #include "ah_locale.h"
 #include "nd_panel.h"
+#include "panel_geometry.h"
 #include "wait.h"
 #include "amihass_logo.h"
 struct IntuitionBase *IntuitionBase=NULL;
 struct Library *GadToolsBase=NULL;
 struct GfxBase *GfxBase=NULL;
 static unsigned int panel_users;
-struct NDPanel {struct Gadget *servers;struct List server_labels;struct Node server_nodes[8];char server_names[8][33];unsigned int server_count,server_selected;unsigned int save_id;unsigned long choices,sliders;unsigned int choice_index[12];int source_index,secret_field,secret_shown;char secret[1025];struct Gadget *secret_button;
+struct NDPanel {struct Gadget *servers;struct List server_labels;struct Node server_nodes[8];char server_names[8][33];unsigned int server_count,server_selected;unsigned int save_id,buttons_count;unsigned long choices,sliders;unsigned int choice_index[12];int source_index,secret_field,secret_shown;char secret[1025];struct Gadget *secret_button;
     struct Screen *screen;struct Window *window;
     struct Gadget *gadgets,*fields[12],*boot,*reconnect,*retry,*source;APTR visual;
     UWORD background;int group_top;
@@ -63,7 +64,7 @@ static struct NDPanel *panel_open(const char *title,const struct NDPanelField *f
 {
     struct NDPanel *p;struct Gadget *last;
     struct NewGadget ng;struct TextAttr font={(STRPTR)"topaz.font",8,0,0};
-    unsigned int i;int w,top,bw,label_width=76,n,right,controls_y,height;int trace=!strcmp(title,"Dashboard choice controls QA");
+    unsigned int i;int w,top,bw,label_width=76,n,right,controls_y,height,pitch=20;int trace=!strcmp(title,"Dashboard choice controls QA");
     if(!count || count>12 || buttons_count>((prefs || server) ? 6:5) || !buttons_count)return NULL;
     p=(struct NDPanel *)AllocVec(sizeof(*p),MEMF_PUBLIC|MEMF_CLEAR);if(!p)return NULL;
     if(!panel_users++){
@@ -81,14 +82,14 @@ static struct NDPanel *panel_open(const char *title,const struct NDPanelField *f
     if(label_width>w/2)label_width=w/2;
     for(i=0;i<buttons_count;++i)if(!strcmp(buttons[i],"Save"))p->save_id=100+i;
     if(server&&count>1){p->secret_field=2;strncpy(p->secret,fields[1].value,sizeof(p->secret)-1);}
-    p->count=count;strncpy(p->title,ah_tx(title),sizeof(p->title)-1);
+    p->count=count;p->buttons_count=buttons_count;strncpy(p->title,ah_tx(title),sizeof(p->title)-1);
     last=CreateContext(&p->gadgets);if(!last)goto fail;
     memset(&ng,0,sizeof(ng));ng.ng_VisualInfo=p->visual;ng.ng_TextAttr=&font;
     top=p->screen->WBorTop+p->screen->Font->ta_YSize+10;
     if(!strcmp(title,"About AmiHASS"))top+=54;
-    if(top+(int)count*20+40>p->screen->Height-p->screen->BarHeight-10)goto fail;
+    if(!prefs&&!server)pitch=ah_panel_row_pitch(count,top,p->screen->Height-p->screen->BarHeight-10);if(!pitch||top+(int)count*pitch+40>p->screen->Height-p->screen->BarHeight-10)goto fail;
     for(i=0;i<count;++i){
-        ng.ng_LeftEdge=(server==2 ? 172:0)+label_width;ng.ng_TopEdge=top+(server==2 ? (i==4 ? 0:(int)i+1):(int)i)*(prefs ? 14:20);ng.ng_Width=(prefs && w>=600 ? w-276:w)-(server==2 ? 172:0)-label_width-16;ng.ng_Height=16;
+        ng.ng_LeftEdge=(server==2 ? 172:0)+label_width;ng.ng_TopEdge=top+(server==2 ? (i==4 ? 0:(int)i+1):(int)i)*(prefs ? 14:server ? 20:pitch);ng.ng_Width=(prefs && w>=600 ? w-276:w)-(server==2 ? 172:0)-label_width-16;ng.ng_Height=16;
         strncpy(p->labels[i],ah_tx(fields[i].label),sizeof(p->labels[i])-1);
         ng.ng_GadgetText=(STRPTR)ah_tx((const char *)(p->labels[i]));ng.ng_Flags=PLACETEXT_LEFT;ng.ng_GadgetID=i+1;
         p->limits[i]=fields[i].limit;if(p->secret_field==(int)i+1)ng.ng_Width-=66;
@@ -99,12 +100,12 @@ static struct NDPanel *panel_open(const char *title,const struct NDPanelField *f
             last=CreateGadget(CHECKBOX_KIND,last,&ng,GTCB_Checked,fields[i].value[0]=='1',TAG_DONE);
         }else if(fields[i].limit)
             last=CreateGadget(STRING_KIND,last,&ng,GTST_String,(ULONG)(p->secret_field==(int)i+1 ? (p->secret[0] ? "Token hidden - Show to edit":""):fields[i].value),GA_Disabled,p->secret_field==(int)i+1,
-                             GTST_MaxChars,fields[i].limit-1,TAG_DONE);
+                             GA_TabCycle,TRUE,GTST_MaxChars,fields[i].limit-1,TAG_DONE);
         else {
             strncpy(p->text[i],fields[i].value,sizeof(p->text[i])-1);
             last=CreateGadget(TEXT_KIND,last,&ng,GTTX_Text,(ULONG)ah_tx((const char *)(p->text[i])),TAG_DONE);
         }
-        if(trace){printf("QA: panel field %u created\n",i);fflush(stdout);}if(!last)goto fail;p->fields[i]=last;
+        if(trace){printf("QA: panel field %u created\n",i);fflush(stdout);}if(!last)goto fail;if(p->limits[i])last->Flags|=GFLG_TABCYCLE;p->fields[i]=last;
     }
     if(server==2){
         int area=w-188,third=area/3,half=area/2;
@@ -189,7 +190,7 @@ static struct NDPanel *panel_open(const char *title,const struct NDPanelField *f
     }else{
     bw=(w-32)/(int)buttons_count;
     for(i=0;i<buttons_count;++i){
-        ng.ng_LeftEdge=12+(int)i*bw;ng.ng_TopEdge=top+(int)count*20+6;
+        ng.ng_LeftEdge=12+(int)i*bw;ng.ng_TopEdge=top+(int)count*pitch+6;
         ng.ng_Width=bw-6;ng.ng_Height=20;ng.ng_GadgetID=100+i;
         ng.ng_GadgetText=(STRPTR)ah_tx((const char *)((STRPTR)buttons[i]));ng.ng_Flags=PLACETEXT_IN;
         last=CreateGadget(BUTTON_KIND,last,&ng,TAG_DONE);if(!last)goto fail;
@@ -219,6 +220,7 @@ int nd_panel_event(struct NDPanel *p)
         cls=msg->Class;code=msg->Code;qual=msg->Qualifier;
         id=cls==IDCMP_GADGETUP ? ((struct Gadget *)msg->IAddress)->GadgetID:0;
         GT_ReplyIMsg(msg);
+        if(cls==IDCMP_RAWKEY&&code>=0x50&&code<0x50+p->buttons_count&&!(qual&(IEQUALIFIER_CONTROL|IEQUALIFIER_RCOMMAND|IEQUALIFIER_REPEAT))&&nd_panel_enabled(p,100+code-0x50))return 100+code-0x50;
         if(cls==IDCMP_RAWKEY&&code==0x21&&(qual&(IEQUALIFIER_CONTROL|IEQUALIFIER_RCOMMAND))&&p->save_id&&nd_panel_enabled(p,p->save_id))return p->save_id;
         if(cls==IDCMP_CLOSEWINDOW || (cls==IDCMP_RAWKEY && code==0x45))return -1;
         if(cls==IDCMP_REFRESHWINDOW){GT_BeginRefresh(p->window);panel_logo(p);if(p->group_top)DrawBevelBox(p->window->RPort,12,p->group_top,168,34,GT_VisualInfo,(ULONG)p->visual,TAG_DONE);GT_EndRefresh(p->window,TRUE);}

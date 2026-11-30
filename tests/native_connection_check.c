@@ -250,7 +250,8 @@ static int selected_client_check(void)
 static int sample_bridge_check(int dock)
 {
  struct AmiHASSConfig cfg;struct AmiHASSClient a,b;struct AmiHASSMessage *m;struct NDPanelField fields[2];struct NDPanel *panel;static const char *buttons[]={"Close"};int ok=0,i;
- memset(&a,0,sizeof(a));memset(&b,0,sizeof(b));amihass_config_defaults(&cfg);cfg.sample_mode=1;strcpy(cfg.service_dir,"QATests:");
+ memset(&a,0,sizeof(a));memset(&b,0,sizeof(b));if(qa_command("QATests:AmiHASSNotisCheck"))goto cleanup;
+ amihass_config_defaults(&cfg);cfg.sample_mode=1;strcpy(cfg.service_dir,"QATests:");
  if(!amihass_config_save(&cfg))goto cleanup;
  fields[0].label="Sample data";fields[0].value="1";fields[0].limit=ND_PANEL_CHECKBOX;fields[1].label="Mode";fields[1].value="Shared bridge simulation";fields[1].limit=0;
  panel=nd_panel_open("AmiHASS sample mode QA",fields,2,buttons,1);if(!panel)goto cleanup;i=nd_panel_toggle(panel,0);nd_panel_close(panel);if(!i)goto cleanup;

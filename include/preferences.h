@@ -4,7 +4,7 @@
 struct AmiHASSPreferences {
  struct AmiHASSConnection connection;
  char token[1025];
- int dirty,forget,boot,saved_boot,connection_result,reconnect,low_memory,sample_mode,push_updates;unsigned int retry_interval,background_budget;int remote_security;
+ int dirty,forget,boot,saved_boot,connection_result,reconnect,low_memory,sample_mode,push_updates;unsigned int retry_interval,background_budget;int remote_security,aminotis;
 };
 int amihass_server_save(struct AmiHASSPreferences *prefs,const struct AmiHASSConnection *connection,const char *token,int forget);
 int amihass_server_save_options(struct AmiHASSPreferences *prefs,const struct AmiHASSConnection *connection,const char *token,int forget,int reconnect,unsigned int retry_interval);

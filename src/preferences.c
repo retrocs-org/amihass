@@ -38,8 +38,8 @@ static int boot_apply(int enabled)
 /* Server Settings Save commits only server fields; other draft edits remain. */
 int amihass_server_save_options(struct AmiHASSPreferences *prefs,const struct AmiHASSConnection *connection,const char *token,int forget,int reconnect,unsigned int retry_interval)
 {
- struct AmiHASSConfig config;struct AmiHASSClient client;unsigned int stored_poll,stored_budget;int stored_low_memory,stored_sample,stored_push,stored_remote;
- if(!amihass_config_load(&config))return 0;stored_push=config.push_updates;stored_remote=config.remote_security;stored_poll=config.connection.poll;stored_budget=config.background_budget;stored_low_memory=config.low_memory;stored_sample=config.sample_mode;
+ struct AmiHASSConfig config;struct AmiHASSClient client;unsigned int stored_poll,stored_budget;int stored_low_memory,stored_sample,stored_push,stored_remote,stored_notis;
+ if(!amihass_config_load(&config))return 0;stored_notis=config.aminotis;stored_push=config.push_updates;stored_remote=config.remote_security;stored_poll=config.connection.poll;stored_budget=config.background_budget;stored_low_memory=config.low_memory;stored_sample=config.sample_mode;
  if(forget){config.connection.url[0]=0;amihass_erase(config.token,sizeof(config.token));}
  else{if(!amihass_url(connection->url,connection->allow_http) || !amihass_token(token,config.token)){amihass_erase(&config,sizeof(config));return 0;}strcpy(config.connection.url,connection->url);config.connection.allow_http=connection->allow_http;}
  config.reconnect=reconnect;config.retry_interval=retry_interval;
@@ -47,7 +47,7 @@ int amihass_server_save_options(struct AmiHASSPreferences *prefs,const struct Am
  if(forget || strcmp(prefs->connection.url,connection->url) || strcmp(prefs->token,token))prefs->connection_result=AH_TEST_PENDING;
  ah_log_event(forget ? AH_LOG_SERVER_REMOVED:AH_LOG_SERVER_SAVED,0);
  prefs->connection=*connection;if(forget)amihass_erase(prefs->token,sizeof(prefs->token));else strcpy(prefs->token,token);prefs->forget=forget;
- prefs->reconnect=reconnect;prefs->retry_interval=retry_interval;prefs->dirty=prefs->push_updates!=stored_push || prefs->background_budget!=stored_budget || prefs->connection.poll!=stored_poll || prefs->low_memory!=stored_low_memory || prefs->sample_mode!=stored_sample || prefs->remote_security!=stored_remote;
+ prefs->reconnect=reconnect;prefs->retry_interval=retry_interval;prefs->dirty=prefs->aminotis!=stored_notis || prefs->push_updates!=stored_push || prefs->background_budget!=stored_budget || prefs->connection.poll!=stored_poll || prefs->low_memory!=stored_low_memory || prefs->sample_mode!=stored_sample || prefs->remote_security!=stored_remote;
  memset(&client,0,sizeof(client));amihass_send(&client,AMIHASS_RELOAD,"AmiHASS.Prefs",NULL,NULL,0,0,NULL,NULL);amihass_client_close(&client);return 1;
 }
 int amihass_server_save(struct AmiHASSPreferences *prefs,const struct AmiHASSConnection *connection,const char *token,int forget)
@@ -56,7 +56,7 @@ static int save_preferences(struct AmiHASSPreferences *prefs)
 {
  if(prefs->dirty){
   struct AmiHASSConfig config;if(!amihass_config_load(&config))return 0;
-  config.push_updates=prefs->push_updates;config.remote_security=prefs->remote_security;config.background_budget=prefs->background_budget;config.connection.poll=prefs->connection.poll;config.low_memory=prefs->low_memory;config.sample_mode=prefs->sample_mode;
+  config.aminotis=prefs->aminotis;config.push_updates=prefs->push_updates;config.remote_security=prefs->remote_security;config.background_budget=prefs->background_budget;config.connection.poll=prefs->connection.poll;config.low_memory=prefs->low_memory;config.sample_mode=prefs->sample_mode;
   if(prefs->forget){config.connection.url[0]=0;amihass_erase(config.token,sizeof(config.token));}
   else if(prefs->token[0]){config.connection=prefs->connection;if(!amihass_token(prefs->token,config.token)){amihass_erase(&config,sizeof(config));return 0;}}
   if(!amihass_config_save(&config)){amihass_erase(&config,sizeof(config));return 0;}amihass_erase(&config,sizeof(config));
@@ -87,7 +87,7 @@ void amihass_preferences_ui(int connection_page)
  memset(&prefs,0,sizeof(prefs));memset(&client,0,sizeof(client));
  if(!amihass_connection_load(&prefs.connection,prefs.token)){strcpy(prefs.connection.url,"https://homeassistant.local:8123");if(prefs.connection.poll<10 || prefs.connection.poll>3600)prefs.connection.poll=30;}
  prefs.boot=prefs.saved_boot=boot_enabled();
- {struct AmiHASSConfig config;amihass_config_load(&config);if(config.recovered){prefs.dirty=1;amihass_recovery_notice("Bridge settings");}prefs.push_updates=config.push_updates;prefs.remote_security=config.remote_security;prefs.background_budget=config.background_budget;prefs.sample_mode=config.sample_mode;prefs.low_memory=config.low_memory;prefs.reconnect=config.reconnect;prefs.retry_interval=config.retry_interval;amihass_erase(&config,sizeof(config));}
+ {struct AmiHASSConfig config;amihass_config_load(&config);if(config.recovered){prefs.dirty=1;amihass_recovery_notice("Bridge settings");}prefs.aminotis=config.aminotis;prefs.push_updates=config.push_updates;prefs.remote_security=config.remote_security;prefs.background_budget=config.background_budget;prefs.sample_mode=config.sample_mode;prefs.low_memory=config.low_memory;prefs.reconnect=config.reconnect;prefs.retry_interval=config.retry_interval;amihass_erase(&config,sizeof(config));}
  if(connection_page)amihass_connection_edit(&prefs);
  strcpy(state,"Checking service...");strcpy(activity,"Waiting for service status");
  fields[0].label="Service";fields[0].value=state;fields[0].limit=0;

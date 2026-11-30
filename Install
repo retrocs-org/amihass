@@ -1,4 +1,4 @@
-; AmiHASS 0.3 installer. Installer 42+, AmigaOS 3.x.
+; AmiHASS 0.4 installer. Installer 42+, AmigaOS 3.x.
 (set @app-name "AmiHASS")
 (set @language "english")
 (if (= @icon "") (set #src (expandpath "")) (set #src (pathonly (expandpath @icon))))
@@ -57,7 +57,7 @@
  (set #del (tackon #remove-dir "LICENSE")) (P_DELETE)
  (set #del (tackon #remove-dir "NOTICE")) (P_DELETE)
  )
-(welcome "AmiHASS 0.3 - Amiga Home Assistant\nShared Home Assistant service for AmigaOS applications.")
+(welcome "AmiHASS 0.4 - Amiga Home Assistant\nShared Home Assistant service for AmigaOS applications.")
 (set #level @user-level)
 (set #action 0)
 ; Novice mode still offers maintenance on an existing installation.
@@ -157,7 +157,7 @@
     (set #result "AmiHASS updated. The service was restarted.")
     (set #result "AmiHASS updated, but the service could not be restarted. Open Preferences to start it manually.")))
   (if (= #installed 0)
-   (set #result "AmiHASS 0.3 installed. The service is stopped."))
+   (set #result "AmiHASS 0.4 installed. The service is stopped."))
   (set #boot-result "Disabled")
   (if #startup (set #boot-result (cat "Enabled - " #startup-dir)))
   (P_CLEAN)

@@ -2,6 +2,8 @@
 #define AH_CAMERA_THUMBS_H
 struct AHCameraThumbs;struct Screen;struct RastPort;
 struct AHCameraThumbs *ah_thumbs_new(struct Screen*);
+void ah_thumbs_size(struct AHCameraThumbs*,int,unsigned int,unsigned int);
+void ah_thumbs_source(struct AHCameraThumbs*,const char*);
 void ah_thumbs_limit(struct AHCameraThumbs*,int);
 void ah_thumbs_free(struct AHCameraThumbs*);
 int ah_thumbs_request(struct AHCameraThumbs*,int,const char*);

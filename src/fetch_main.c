@@ -16,7 +16,7 @@
 #define FETCH_PREFIX "T:AmiHASS-"
 #define FETCH_PROGRESS_FILE "request.conf"
 #include "fetch_worker.h"
-const char fetch_version[]="$VER: AmiHASSFetch 0.3 (24.11.2026)";
+const char fetch_version[]="$VER: AmiHASSFetch 0.4 (30.11.2026)";
 long __stack=16384;
 int main(int argc,char **argv)
 {

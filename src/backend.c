@@ -11,11 +11,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include "service.h"
+#include "aminotis_bridge.h"
 #include "camera.h"
 #include "sample.h"
 #include "rexx_bridge.h"
 #include "amihass_config.h"
 #include "ah_log.h"
+#include "dashboard_source.h"
 #include "connectivity.h"
 #include "nd_interaction.h"
 
@@ -42,7 +44,7 @@ struct ClientSelection {char owner[20],entity[96];unsigned long seen,lease_seen;
 struct CameraLease {struct MsgPort *port;unsigned long seen;};
 struct PressReceipt {struct MsgPort *port;char entity[96];unsigned long ticket,seen;int done;};
 struct AHDetail;
-struct Backend {int manual_paused;char camera_last_entity[96];unsigned long camera_last_request;struct PressReceipt press_receipts[32];unsigned long press_serial,job_ticket;struct CameraLease camera_clients[16];unsigned long camera_http,camera_failed,camera_bytes,camera_cancels,camera_decode_peak,push_attempts,push_last_update;int push_error;unsigned long camera_serial;struct AHCamera camera;struct MsgPort *push_port;char push_name[80];int push_enabled,push_ready;unsigned long push_seen,push_retry,push_launch,push_updates,push_failures;struct AHMemoryStats memory;struct ClientCounter clients[16];struct ClientSelection *selections;int last_error,last_curl,last_http;struct AHSample sample;int sample_mode;struct DiagnosticCounters diagnostics;struct MsgPort *port,*job;char jobname[80],directory[160],command[1800];unsigned long started,generation,job_generation,last_client,retry,catalog_generation,job_catalog_generation;unsigned long service_started,last_success,next_health,next_network,unit_retry;unsigned long reclaim_due;int low_memory;int auth_blocked,configured,connected,attempted,network,network_known,reconnect;unsigned int retry_interval,background_budget,background_used;unsigned long background_window;int stopping,transferred,phase,index,catalog_state,catalog_count,failures,round;struct AmiHASSConnection connection;struct Subscription *subscriptions;unsigned int limit,leases;struct AmiHASSEntity catalog[AMIHASS_MAX_ENTITIES];struct Action queue[QUEUED];struct CatalogCache pages[4];char temperature_unit[16];int unit_needed,unit_attempted;int prefer_state,queued,catalog_total,catalog_offset,catalog_kind;char catalog_device[96],catalog_area[96],catalog_label[64];char job_action[20];char catalog_domain[24],catalog_filter[64];int batch[AMIHASS_BATCH],batch_count;char token[1025];unsigned long local_retry,lease_at,job_ticks;int lease_dirty,start_local,start_error,remote_security;struct AHDetail *detail[2];int native,native_failures,via_native;unsigned long native_launch;struct AHNote notes[AH_NOTES];int notes_count,notes_known;unsigned long notes_serial,notes_asked;};
+struct Backend {int aminotis;int manual_paused;char camera_last_entity[96];unsigned long camera_last_request;struct PressReceipt press_receipts[32];unsigned long press_serial,job_ticket;struct CameraLease camera_clients[16];unsigned long camera_http,camera_failed,camera_bytes,camera_cancels,camera_decode_peak,push_attempts,push_last_update;int push_error;unsigned long camera_serial;struct AHCamera camera;struct MsgPort *push_port;char push_name[80];int push_enabled,push_ready;unsigned long push_seen,push_retry,push_launch,push_updates,push_failures;struct AHMemoryStats memory;struct ClientCounter clients[16];struct ClientSelection *selections;int last_error,last_curl,last_http;struct AHSample sample;int sample_mode;struct DiagnosticCounters diagnostics;struct MsgPort *port,*job;char jobname[80],directory[160],command[1800];unsigned long started,generation,job_generation,last_client,retry,catalog_generation,job_catalog_generation;unsigned long service_started,last_success,next_health,next_network,unit_retry;unsigned long reclaim_due;int low_memory;int auth_blocked,configured,connected,attempted,network,network_known,reconnect;unsigned int retry_interval,background_budget,background_used;unsigned long background_window;int stopping,transferred,phase,index,catalog_state,catalog_count,failures,round;struct AmiHASSConnection connection;struct Subscription *subscriptions;unsigned int limit,leases;struct AmiHASSEntity catalog[AMIHASS_MAX_ENTITIES];struct Action queue[QUEUED];struct CatalogCache pages[4];char temperature_unit[16];int unit_needed,unit_attempted;int prefer_state,queued,catalog_total,catalog_offset,catalog_kind;char catalog_device[96],catalog_area[96],catalog_label[64];char job_action[20];char catalog_domain[24],catalog_filter[64];int batch[AMIHASS_BATCH],batch_count;char token[1025];unsigned long local_retry,lease_at,job_ticks;int lease_dirty,start_local,start_error,remote_security;struct AHDetail *detail[2];int native,native_failures,via_native;unsigned long native_launch;struct AHNote notes[AH_NOTES];int notes_count,notes_known;unsigned long notes_serial,notes_asked;};
 /* Monotonic seconds. A wall-clock step (SNTP at boot, a manual change) is
  * absorbed instead of expiring every lease, retry and timeout at once. */
 static unsigned long seconds(void)
@@ -115,7 +117,7 @@ static void cache_page(struct Backend *b)
  strcpy(b->pages[slot].label,b->catalog_label);strcpy(b->pages[slot].area,b->catalog_area);b->pages[slot].kind=b->catalog_kind;strcpy(b->pages[slot].device,b->catalog_device);b->pages[slot].used=1;b->pages[slot].saved=seconds();b->pages[slot].offset=b->catalog_offset;b->pages[slot].count=b->catalog_count;b->pages[slot].total=b->catalog_total;strcpy(b->pages[slot].domain,b->catalog_domain);strcpy(b->pages[slot].filter,b->catalog_filter);for(i=0;i<b->catalog_count;++i)b->pages[slot].items[i]=b->catalog[i];}
 static void connection_failed(struct Backend *b,unsigned long now)
 {
- int i;if(b->last_error==AH_TEST_AUTH||b->last_error==AH_TEST_FORBIDDEN)b->auth_blocked=1;ah_log_event(b->reconnect && !b->auth_blocked ? AH_LOG_SERVER_LOST:AH_LOG_RETRY_PAUSED,0);b->connected=0;b->attempted=1;++b->failures;b->retry=now+b->retry_interval;b->next_health=0;b->queued=0;
+ int i;if(b->last_error==AH_TEST_AUTH||b->last_error==AH_TEST_FORBIDDEN){if(!b->auth_blocked)ah_log_event(AH_LOG_AUTH_PAUSED,0);b->auth_blocked=1;}ah_log_event(b->reconnect && !b->auth_blocked ? AH_LOG_SERVER_LOST:AH_LOG_RETRY_PAUSED,0);b->connected=0;b->attempted=1;++b->failures;b->retry=now+b->retry_interval;b->next_health=0;b->queued=0;
  for(i=0;i<SELECTED;++i)if(b->subscriptions[i].owner[0]){b->subscriptions[i].result=AMIHASS_FAILED;b->subscriptions[i].once=0;b->subscriptions[i].urgent=0;}
  if(b->catalog_state==AMIHASS_WAIT)b->catalog_state=AMIHASS_FAILED;
 }
@@ -143,10 +145,11 @@ static const char *connection_state(struct Backend *b,unsigned long now)
 #include "camera_backend.h"
 #include "detail_backend.h"
 /* Apply one polled state (json NULL: missing or unreadable) to subscription i. */
-static int poll_done(struct Backend *b,int i,const char *json,unsigned long now)
+static int poll_done(struct Backend *b,int i,const char *json,unsigned long now,int missing)
 {
  struct Subscription *s=&b->subscriptions[i];struct AmiHASSEntity e;unsigned long delay;unsigned int attempt;int success=0;
- if(json && amihass_state(json,&e) && !strcmp(e.id,s->entity)){success=1;s->value=e;amihass_controls(json,&s->controls);amihass_control_unit(&s->controls,b->temperature_unit);if(s->controls.temperature&&!s->controls.unit[0])b->unit_needed=1;s->updated=now;s->result=AMIHASS_OK;}
+ if(!missing && json && amihass_state(json,&e) && !strcmp(e.id,s->entity)){success=1;s->value=e;amihass_controls(json,&s->controls);amihass_control_unit(&s->controls,b->temperature_unit);if(s->controls.temperature&&!s->controls.unit[0])b->unit_needed=1;s->updated=now;s->result=AMIHASS_OK;}
+ else if(missing){memset(&s->value,0,sizeof(s->value));strcpy(s->value.id,s->entity);strcpy(s->value.state,AMIHASS_STATE_ENTITY_MISSING);memset(&s->controls,0,sizeof(s->controls));s->updated=now;s->result=AMIHASS_UNAVAILABLE;}
  else {ah_log_event(AH_LOG_STATE_FAILED,0);s->result=AMIHASS_FAILED;}
  delay=s->interval ? s->interval:b->connection.poll;if(success&&amihass_available(&s->value))s->failures=0;else if(s->failures<8)++s->failures;for(attempt=0;attempt<s->failures&&delay<3600UL;++attempt)delay=delay>1800UL ? 3600UL:delay*2UL;s->due=now+delay;
  s->once=0;s->urgent=0;return success;
@@ -161,9 +164,9 @@ static void batch_done(struct Backend *b,const char *data,unsigned long now)
  static char item[8192];char id[96];const char *p=data,*end;int k,done[AMIHASS_BATCH];unsigned int n;
  for(k=0;k<b->batch_count;++k)done[k]=0;
  if(p){while(*p&&strchr(" \t\r\n",*p))++p;if(*p=='['){++p;for(;;){while(*p&&strchr(" \t\r\n",*p))++p;if(*p!='{')break;end=ah_json_end(p);if(!end)break;n=(unsigned int)(end-p);
-   if(n<sizeof(item)){memcpy(item,p,n);item[n]=0;if(ah_json_text(ah_json_member(item,"entity_id"),id,sizeof(id),1))for(k=0;k<b->batch_count;++k)if(!done[k]&&!strcmp(b->subscriptions[b->batch[k]].entity,id)){done[k]=1;if(ah_json_member(item,"same")&&b->subscriptions[b->batch[k]].result==AMIHASS_OK&&b->subscriptions[b->batch[k]].value.updated[0])poll_same(b,b->batch[k],now);else poll_done(b,b->batch[k],ah_json_member(item,"missing") ? NULL:item,now);break;}}
+   if(n<sizeof(item)){memcpy(item,p,n);item[n]=0;if(ah_json_text(ah_json_member(item,"entity_id"),id,sizeof(id),1))for(k=0;k<b->batch_count;++k)if(!done[k]&&!strcmp(b->subscriptions[b->batch[k]].entity,id)){done[k]=1;if(ah_json_member(item,"same")&&b->subscriptions[b->batch[k]].result==AMIHASS_OK&&b->subscriptions[b->batch[k]].value.updated[0])poll_same(b,b->batch[k],now);else poll_done(b,b->batch[k],item,now,ah_json_member(item,"missing")&&!strncmp(ah_json_member(item,"missing"),"true",4));break;}}
    p=end;while(*p&&strchr(" \t\r\n",*p))++p;if(*p!=',')break;++p;}}}
- for(k=0;k<b->batch_count;++k)if(!done[k])poll_done(b,b->batch[k],NULL,now);
+ for(k=0;k<b->batch_count;++k)if(!done[k])poll_done(b,b->batch[k],NULL,now,0);
 }
 static void complete(struct Backend *b,int result)
 {
@@ -177,7 +180,7 @@ static void complete(struct Backend *b,int result)
  if(b->phase==7){detail_complete(b,result,now);return;}
  if(result==1)data=read_data(b);
 
- if(b->phase==1){if(b->batch_count>1||(data&&*data=='['))batch_done(b,data,now);else success=poll_done(b,b->index,data,now);}else if(b->phase==2){if(b->job_catalog_generation!=b->catalog_generation){if(data)FreeVec(data);return;}if(data)count=b->catalog_kind==AMIHASS_LABELS ? amihass_labels_page(data,b->catalog,AMIHASS_MAX_ENTITIES,&b->catalog_total):b->catalog_kind==AMIHASS_AREAS ? amihass_areas_page(data,b->catalog,AMIHASS_MAX_ENTITIES,&b->catalog_total):b->catalog_kind==AMIHASS_DEVICES ? amihass_devices_page(data,b->catalog,AMIHASS_MAX_ENTITIES,&b->catalog_total):amihass_page(data,b->catalog,AMIHASS_MAX_ENTITIES,&b->catalog_total);b->catalog_count=count>0 ? count:0;b->catalog_state=count>=0 ? AMIHASS_OK:AMIHASS_FAILED;if(count<0)ah_log_event(AH_LOG_CATALOG_FAILED,0);if(count>=0){success=1;cache_page(b);}}
+ if(b->phase==1){if(b->batch_count>1||(data&&*data=='['))batch_done(b,data,now);else success=poll_done(b,b->index,data,now,b->last_http==404);}else if(b->phase==2){if(b->job_catalog_generation!=b->catalog_generation){if(data)FreeVec(data);return;}if(data)count=b->catalog_kind==AMIHASS_LABELS ? amihass_labels_page(data,b->catalog,AMIHASS_MAX_ENTITIES,&b->catalog_total):b->catalog_kind==AMIHASS_AREAS ? amihass_areas_page(data,b->catalog,AMIHASS_MAX_ENTITIES,&b->catalog_total):b->catalog_kind==AMIHASS_DEVICES ? amihass_devices_page(data,b->catalog,AMIHASS_MAX_ENTITIES,&b->catalog_total):amihass_page(data,b->catalog,AMIHASS_MAX_ENTITIES,&b->catalog_total);b->catalog_count=count>0 ? count:0;b->catalog_state=count>=0 ? AMIHASS_OK:AMIHASS_FAILED;if(count<0)ah_log_event(AH_LOG_CATALOG_FAILED,0);if(count>=0){success=1;cache_page(b);}}
  else if(b->phase==3){/* Acceptance isn't a device-state acknowledgement. Re-read the target. */
   i=b->index;if(result!=1)ah_log_event(AH_LOG_ACTION_FAILED,0);if(result==1)success=1;b->subscriptions[i].due=0;b->subscriptions[i].once=result==1;b->subscriptions[i].urgent=result==1;b->subscriptions[i].seen=now;b->subscriptions[i].result=result==1 ? AMIHASS_WAIT:AMIHASS_FAILED;if(!strcmp(b->job_action,"Press"))press_finish(b,b->job_ticket,result==1);if(result==1&&!strcmp(b->job_action,"Press")){++b->subscriptions[i].delivered;b->subscriptions[i].result=AMIHASS_OK;b->subscriptions[i].once=b->subscriptions[i].urgent=0;b->subscriptions[i].updated=now;}
  }
@@ -192,7 +195,7 @@ static void complete(struct Backend *b,int result)
  /* A missing/unavailable entity or malformed state does not disconnect healthy peers. */
  if(b->phase==1&&(result==1||b->last_http==404)){if(b->network)connection_ok(b,now);if(data)FreeVec(data);return;}
  if(b->phase==5){if(data&&amihass_temperature_unit(data,b->temperature_unit)){b->unit_needed=0;for(i=0;i<SELECTED;++i)amihass_control_unit(&b->subscriptions[i].controls,b->temperature_unit);}if(data)FreeVec(data);return;}
- if(b->phase==4)success=data && amihass_api_response(data);
+ if(b->phase==4){success=data && amihass_api_response(data);if(success)ah_log_event(AH_LOG_REQUEST_OK,0);}
  if(!success&&result==1)b->last_error=AH_TEST_RESPONSE;
  if(success && b->network){b->last_error=0;connection_ok(b,now);}else connection_failed(b,now);
  if(data)FreeVec(data);
@@ -205,7 +208,7 @@ static void record_http_started(struct Backend *b,int phase)
 static void native_result(struct Backend *b,int curl)
 {if(!curl){b->native_failures=0;return;}
  if(curl==35||curl==60)b->native_failures=3;else if(curl==52||curl==56)++b->native_failures;
- if(b->native_failures>=3){struct FetchMessage *q=AllocVec(sizeof(*q),MEMF_PUBLIC|MEMF_CLEAR);b->native=0;ah_log_event(AH_LOG_DOWNLOAD_FAILED,2000L+curl);
+ if(b->native_failures>=3){struct FetchMessage *q=AllocVec(sizeof(*q),MEMF_PUBLIC|MEMF_CLEAR);b->native=0;ah_log_event(AH_LOG_NATIVE_FALLBACK,(long)curl);
   if(q){q->magic=FETCH_MAGIC;q->kind=4;q->msg.mn_Length=sizeof(*q);if(!fetch_send(AH_HTTP_GUARD,q))FreeVec(q);}}}
 /* Use the OS expunge command only after a quiet period. Never unload an
  * in-use library or keep retrying a missing command on every service tick. */
@@ -239,7 +242,7 @@ static int backend_slots(struct Backend *b)
  return 0;
 }
 static void reload(struct Backend *b)
-{struct AmiHASSConfig config;int loaded;b->manual_paused=0;ah_camera_clear(&b->camera);loaded=amihass_config_load(&config);b->last_error=b->last_curl=b->last_http=b->auth_blocked=0;b->camera_last_entity[0]=0;b->camera_last_request=0;memset(b->press_receipts,0,sizeof(b->press_receipts));memset(b->camera_clients,0,sizeof(b->camera_clients));b->push_enabled=config.push_updates;{char how[16];how[0]=0;b->native=!(GetVar("AmiHASS/HTTP",how,sizeof(how),0)>0&&!strcmp(how,"curl"));b->native_failures=0;}b->remote_security=config.remote_security;b->push_ready=0;b->push_retry=0;b->sample_mode=config.sample_mode;ah_sample_init(&b->sample);b->low_memory=config.low_memory;b->reclaim_due=0;b->connection=config.connection;b->configured=loaded && config.connection.url[0] && config.token[0];b->reconnect=config.reconnect;b->background_budget=config.background_budget;b->background_used=0;b->background_window=seconds();b->retry_interval=config.retry_interval;amihass_erase(b->token,sizeof(b->token));if(b->configured)strcpy(b->token,config.token);amihass_erase(&config,sizeof(config));if(!b->configured)b->connection.url[0]=0;b->local_retry=0;b->start_local=0;b->batch_count=0;b->lease_dirty=1;
+{struct AmiHASSConfig config;int loaded;b->manual_paused=0;ah_camera_clear(&b->camera);loaded=amihass_config_load(&config);b->last_error=b->last_curl=b->last_http=b->auth_blocked=0;b->camera_last_entity[0]=0;b->camera_last_request=0;memset(b->press_receipts,0,sizeof(b->press_receipts));memset(b->camera_clients,0,sizeof(b->camera_clients));b->aminotis=config.aminotis;b->push_enabled=config.push_updates;b->notes_count=b->notes_known=0;b->notes_asked=0;++b->notes_serial;{char how[16];how[0]=0;b->native=!(GetVar("AmiHASS/HTTP",how,sizeof(how),0)>0&&!strcmp(how,"curl"));b->native_failures=0;}b->remote_security=config.remote_security;b->push_ready=0;b->push_retry=0;b->sample_mode=config.sample_mode;ah_sample_init(&b->sample);b->low_memory=config.low_memory;b->reclaim_due=0;b->connection=config.connection;b->configured=loaded && config.connection.url[0] && config.token[0];b->reconnect=config.reconnect;b->background_budget=config.background_budget;b->background_used=0;b->background_window=seconds();b->retry_interval=config.retry_interval;amihass_erase(b->token,sizeof(b->token));if(b->configured)strcpy(b->token,config.token);amihass_erase(&config,sizeof(config));if(!b->configured)b->connection.url[0]=0;b->local_retry=0;b->start_local=0;b->batch_count=0;b->lease_dirty=1;
  ah_log_event(b->configured ? AH_LOG_SETTINGS_RELOADED:AH_LOG_SERVICE_UNCONFIGURED,0);++b->generation;b->prefer_state=1;b->temperature_unit[0]=0;b->unit_needed=b->unit_attempted=0;b->unit_retry=0;b->queued=0;b->catalog_count=0;b->catalog_state=0;b->catalog_kind=0;b->catalog_device[0]=0;b->catalog_area[0]=0;b->retry=0;b->failures=0;b->connected=0;b->attempted=0;b->last_success=0;b->next_health=0;b->network_known=0;if(!backend_slots(b))b->configured=0;memset(b->pages,0,sizeof(b->pages));}
 static int subscription(struct Backend *b,const char *owner,const char *entity)
 {int i,j,free_slot=-1,reusable=-1,pinned;unsigned long now=seconds();for(i=0;i<SELECTED;++i){struct Subscription *s=&b->subscriptions[i];if(!strcmp(s->entity,entity))return i;pinned=b->job&&(b->phase==1||b->phase==3)&&b->index==i;if(!pinned&&b->job&&b->phase==1&&b->batch_count>1){for(j=0;j<b->batch_count;++j)if(b->batch[j]==i)pinned=1;}for(j=0;j<b->queued&&!pinned;++j)if(!strcmp(b->queue[j].entity,s->entity))pinned=1;if(pinned)continue;if(!s->owner[0]){if(free_slot<0)free_slot=i;}else if(!s->watching&&(!s->once||now-s->seen>10UL)&&!s->urgent&&(reusable<0||s->seen<b->subscriptions[reusable].seen))reusable=i;}if(free_slot<0)free_slot=reusable;if(free_slot<0)return -1;b->lease_dirty=1;memset(&b->subscriptions[free_slot],0,sizeof(b->subscriptions[free_slot]));strcpy(b->subscriptions[free_slot].owner,owner);strcpy(b->subscriptions[free_slot].entity,entity);b->subscriptions[free_slot].result=AMIHASS_WAIT;return free_slot;}
@@ -301,18 +304,21 @@ static void handle(struct Backend *b,struct AmiHASSMessage *m)
  int i,index;unsigned int interval;char path[96],body[180],area[96],label[64];unsigned long now=seconds();
  ++b->diagnostics.received;b->diagnostics.received_bytes+=m->msg.mn_Length;
  if(m->magic!=AMIHASS_MAGIC || m->abi!=AMIHASS_ABI || m->msg.mn_Length!=sizeof(*m)){++b->diagnostics.invalid;reply(b,m);return;}
+ m->item.name[63]=0;m->owner[19]=0;connection_refresh(b,now);
+ if(m->kind==AMIHASS_QUERY||m->kind==AMIHASS_ACTION||m->kind==AMIHASS_SUBSCRIBE||m->kind==AMIHASS_SNAPSHOT||m->kind==AMIHASS_ATTRIBUTES||m->kind==AMIHASS_HISTORY||m->kind==AMIHASS_QUERY_MANY||m->kind==AMIHASS_SUBSCRIBE_MANY){char expected[64];ah_source_key(b->sample_mode ? "sample://amihass":b->connection.url,expected);if((m->item.name[0]&&strcmp(m->item.name,expected))||(!b->sample_mode&&m->kind==AMIHASS_ACTION&&!strcmp(m->owner,"AmiHASS.Dashboard")&&!m->item.name[0])){m->result=AMIHASS_STALE;strcpy(m->item.state,"source_mismatch");reply(b,m);return;}}
  /* Multi-entity requests run each entity through the normal single-entity
   * path (leases, sample mode, caching) and collect the answers. */
  if((m->kind==AMIHASS_QUERY_MANY||m->kind==AMIHASS_SUBSCRIBE_MANY)&&!fanout_message){static struct AmiHASSMessage one;int k,count=(int)m->count,ok=0;
   if(count<1||count>AMIHASS_PAGE||!m->owner[0]){m->result=AMIHASS_UNSUPPORTED;reply(b,m);return;}
   memset(m->action,0,sizeof(m->action));
-  for(k=0;k<count;++k){memset(&one,0,sizeof(one));one.msg.mn_ReplyPort=m->msg.mn_ReplyPort;one.msg.mn_Length=m->msg.mn_Length;one.magic=m->magic;one.abi=m->abi;one.kind=m->kind==AMIHASS_QUERY_MANY ? AMIHASS_QUERY:AMIHASS_SUBSCRIBE;one.refresh=m->refresh;strcpy(one.owner,m->owner);strncpy(one.entity,m->items[k].id,sizeof(one.entity)-1);
+  for(k=0;k<count;++k){memset(&one,0,sizeof(one));one.msg.mn_ReplyPort=m->msg.mn_ReplyPort;one.msg.mn_Length=m->msg.mn_Length;one.magic=m->magic;one.abi=m->abi;one.kind=m->kind==AMIHASS_QUERY_MANY ? AMIHASS_QUERY:AMIHASS_SUBSCRIBE;one.refresh=m->refresh;strcpy(one.owner,m->owner);strncpy(one.entity,m->items[k].id,sizeof(one.entity)-1);strcpy(one.item.name,m->item.name);
    fanout_message=&one;handle(b,&one);fanout_message=NULL;--b->diagnostics.received;b->diagnostics.received_bytes-=m->msg.mn_Length;
    m->items[k]=one.item;if(!m->items[k].id[0])strcpy(m->items[k].id,one.entity);m->action[k]=(char)('0'+(one.result>=0&&one.result<=9 ? one.result:AMIHASS_FAILED));if(one.result==AMIHASS_OK)++ok;}
   m->count=count;m->total=ok;m->result=AMIHASS_OK;reply(b,m);return;}
- m->item.name[63]=0;strcpy(label,m->item.name);m->item.id[95]=0;strcpy(area,m->item.id);m->owner[19]=0;m->entity[95]=0;m->action[19]=0;m->domain[23]=0;m->filter[63]=0;m->result=AMIHASS_WAIT;m->count=m->total=0;b->last_client=now;connection_refresh(b,now);
+ m->item.name[63]=0;strcpy(label,m->item.name);m->item.id[95]=0;strcpy(area,m->item.id);m->owner[19]=0;m->entity[95]=0;m->action[19]=0;m->domain[23]=0;m->filter[63]=0;m->result=AMIHASS_WAIT;m->count=m->total=0;b->last_client=now;
  leases_update(b,now);if(m->kind==AMIHASS_UNSUBSCRIBE){press_release(b,m->msg.mn_ReplyPort ? m->msg.mn_ReplyPort:(struct MsgPort*)(unsigned long)m->age);camera_release(b,m->msg.mn_ReplyPort ? m->msg.mn_ReplyPort:(struct MsgPort*)(unsigned long)m->age,now);release_lease(b,m,now);m->result=AMIHASS_OK;reply(b,m);return;}
  if(m->kind==AMIHASS_SUBSCRIBE&&(((ULONG)m->refresh&~(65535UL<<8))||!m->owner[0]||!amihass_entity_id(m->entity)||(AMIHASS_QUERY_MAX_AGE(m->refresh)&&(AMIHASS_QUERY_MAX_AGE(m->refresh)<5||AMIHASS_QUERY_MAX_AGE(m->refresh)>3600)))){m->result=AMIHASS_UNSUPPORTED;reply(b,m);return;}
+
  client_record(b,m,now);if((m->kind==AMIHASS_QUERY||m->kind==AMIHASS_SUBSCRIBE))++b->diagnostics.queries;else if(m->kind==AMIHASS_LIST || m->kind==AMIHASS_DEVICES || m->kind==AMIHASS_AREAS)++b->diagnostics.lists;else if(m->kind==AMIHASS_ACTION)++b->diagnostics.actions;
  if(m->kind==AMIHASS_CAMERA_STATS){if(m->offset<0||m->offset>(long)AH_CAMERA_LIMIT||m->refresh<0||m->refresh>67108864){m->result=AMIHASS_UNSUPPORTED;}else{if((unsigned long)m->refresh>b->camera_decode_peak)b->camera_decode_peak=(unsigned long)m->refresh;m->result=AMIHASS_OK;}reply(b,m);return;}
  if(m->kind==AMIHASS_DIAGNOSTICS && !strcmp(m->domain,"overview")){
@@ -386,7 +392,7 @@ static void handle(struct Backend *b,struct AmiHASSMessage *m)
    }
    m->item=s->value;s->controls.delivery=press_value(b,m->msg.mn_ReplyPort,m->entity);m->count=amihass_control_items(&s->controls,m->items,AMIHASS_PAGE);m->age=s->updated ? now-s->updated:0;m->result=s->result;
    if(s->result==AMIHASS_OK && !amihass_available(&s->value))m->result=AMIHASS_UNAVAILABLE;
-   if(s->updated && m->age>interval*2UL+30UL)m->result=AMIHASS_STALE;
+   if(s->updated && m->age>interval*2UL+30UL&&strcmp(s->value.state,AMIHASS_STATE_ENTITY_MISSING))m->result=AMIHASS_STALE;
    if((m->kind==AMIHASS_QUERY||m->kind==AMIHASS_SUBSCRIBE) && m->result==AMIHASS_OK)++b->diagnostics.cache_hits;
    if(m->kind==AMIHASS_ACTION){
     if(!amihass_action(m->entity,m->action,path,body)||!amihass_control_allowed(&s->controls,m->action))m->result=AMIHASS_UNSUPPORTED;
@@ -443,7 +449,7 @@ static void schedule(struct Backend *b,const char *program)
  connection_refresh(b,now);push_step(b,program,now);
  if(b->auth_blocked || b->stopping || b->job || present(FETCH_GUARD) || !b->configured || !b->network || now<b->retry || now<b->local_retry)return;
  if(!b->connected){
-  if(b->attempted && !b->reconnect)return;b->attempted=1;
+  if(b->attempted && !b->reconnect)return;b->attempted=1;ah_log_event(AH_LOG_CONNECT_ATTEMPT,0);
   if(!job_start(b,program,"/api/",NULL,4,-1))start_failed(b,now);return;
  }
  for(i=0;i<SELECTED;++i){int candidate=(b->round+i)%SELECTED;struct Subscription *target=&b->subscriptions[candidate];if(target->urgent&&active_subscription(target,now)&&now>=target->due){start_poll(b,program,now,candidate);return;}}
@@ -481,10 +487,10 @@ static int backend_run(const char *program,int restoring)
  b->push_port=CreateMsgPort();if(b->push_port){sprintf(b->push_name,"AmiHASS.Push.%08lx",(ULONG)FindTask(NULL));b->push_port->mp_Node.ln_Name=b->push_name;AddPort(b->push_port);}
  ah_log_event(AH_LOG_SERVICE_STARTED,0);
  memset(&sleeper,0,sizeof(sleeper));ah_rexx_open(&rexx);reload(b);b->last_client=seconds();b->service_started=seconds();
- for(;;){ah_memory_sample(&b->memory,AvailMem(MEMF_FAST));ah_rexx_step(&rexx);while((m=(struct AmiHASSMessage *)GetMsg(b->port))!=NULL)handle(b,m);push_events(b);job_events(b);schedule(b,program);reclaim_idle(b);if(b->stopping || (SetSignal(0L,SIGBREAKF_CTRL_C)&SIGBREAKF_CTRL_C))break;
-  ah_wait(&sleeper,ah_rexx_signals(&rexx)|(b->push_port ? 1UL<<b->push_port->mp_SigBit:0)|(1UL<<b->port->mp_SigBit)|(b->job ? 1UL<<b->job->mp_SigBit:0));}
+ for(;;){ah_memory_sample(&b->memory,AvailMem(MEMF_FAST));ah_rexx_step(&rexx);while((m=(struct AmiHASSMessage *)GetMsg(b->port))!=NULL)handle(b,m);push_events(b);job_events(b);schedule(b,program);reclaim_idle(b);ah_notis_step(b->aminotis,b->sample_mode?5:b->manual_paused?4:b->auth_blocked?3:b->connected?1:b->configured&&b->attempted?2:0,b->sample_mode?"sample://amihass":b->connection.url,b->notes,b->notes_count,seconds());if(b->stopping || (SetSignal(0L,SIGBREAKF_CTRL_C)&SIGBREAKF_CTRL_C))break;
+  ah_wait(&sleeper,ah_notis_signals()|ah_rexx_signals(&rexx)|(b->push_port ? 1UL<<b->push_port->mp_SigBit:0)|(1UL<<b->port->mp_SigBit)|(b->job ? 1UL<<b->job->mp_SigBit:0));}
  b->stopping=1;if(b->push_port){Forbid();RemPort(b->push_port);Permit();push_events(b);DeleteMsgPort(b->push_port);b->push_port=NULL;}
- ah_rexx_close(&rexx);Forbid();RemPort(b->port);Permit();while((m=(struct AmiHASSMessage *)GetMsg(b->port))!=NULL){m->result=AMIHASS_FAILED;reply(b,m);}DeleteMsgPort(b->port);job_close(b,0);ah_wait_close(&sleeper);ah_camera_clear(&b->camera);detail_free(b,0);detail_free(b,1);amihass_erase(b->token,sizeof(b->token));if(b->subscriptions)FreeVec(b->subscriptions);FreeVec(b);ah_log_event(AH_LOG_SERVICE_STOPPED,0);return 0;
+ ah_notis_close();ah_rexx_close(&rexx);Forbid();RemPort(b->port);Permit();while((m=(struct AmiHASSMessage *)GetMsg(b->port))!=NULL){m->result=AMIHASS_FAILED;reply(b,m);}DeleteMsgPort(b->port);job_close(b,0);ah_wait_close(&sleeper);ah_camera_clear(&b->camera);detail_free(b,0);detail_free(b,1);amihass_erase(b->token,sizeof(b->token));if(b->subscriptions)FreeVec(b->subscriptions);FreeVec(b);ah_log_event(AH_LOG_SERVICE_STOPPED,0);return 0;
 }
 int amihass_backend(const char *program){return backend_run(program,0);}
 int amihass_backend_restore(const char *program){return backend_run(program,1);}

@@ -626,6 +626,23 @@ class Aminet:
         need(self.m['aminet'] and all(n in self.files for n in self.names), 'Aminet submission was not prepared')
         if self.prior():
             return
+        from aminet_rules import validate_files,validate_readme,validate_history,verify_archive
+        validate_files(self.files)
+        validate_readme((self.directory/'AmiHASS.readme').read_bytes(),self.m.get('version'),self.m['uploader'])
+        history=[]
+        history_root=self.state.parent.parent.parent
+        paths=history_root.glob('*/release/aminet-receipt.json') if history_root.name=='outputs' and self.state.parent.name=='release' else ()
+        for path in paths:
+            if path.resolve()==self.state.resolve():continue
+            item=load(path)
+            need(item.get('state')=='submitted_awaiting_moderation','Resolve an incomplete Aminet upload before submitting again')
+            metadata=path.parent/'aminet-existing.json'
+            if not metadata.exists():metadata=path.parent/'manifest.json'
+            previous=item.get('version') or load(metadata).get('version')
+            date=datetime.fromisoformat(item['submitted_at']) if item.get('submitted_at') else datetime.fromtimestamp(path.stat().st_mtime,timezone.utc)
+            history.append((previous,date))
+        validate_history(self.m.get('version'),history)
+        verify_archive(self.directory/'AmiHASS.lha')
         with self.connect() as ftp:
             existing = {Path(x).name for x in ftp.nlst()}
             need(not existing.intersection(self.names), 'Aminet incoming files already exist; inspect before submitting')
@@ -646,6 +663,8 @@ class Aminet:
                 receipt['acknowledged'].append(name)
                 atomic_json(self.state, receipt)
         receipt['state'] = 'submitted_awaiting_moderation'
+        receipt['version'] = self.m.get('version')
+        receipt['submitted_at'] = datetime.now(timezone.utc).isoformat()
         atomic_json(self.state, receipt)
 
 class Release:

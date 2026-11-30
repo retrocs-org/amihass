@@ -58,25 +58,25 @@ int main(void){struct AmiHASSConnection c,loaded;struct AmiHASSConfig cfg;char t
  f=fopen(AMIHASS_CONFIG_FILE,"wb");assert(f);fputs("broken\n",f);fclose(f);assert(!amihass_config_load(&cfg) && !cfg.token[0]);
  {const char *bad[]={"121","-1","25junk","999999999999999999999999"};int i;for(i=0;i<4;++i){f=fopen(AMIHASS_CONFIG_FILE,"wb");assert(f);fprintf(f,"AMIHASSCFG1\n\n30 0 1 1 60 0 1 %s\n\nSYS:Utilities/AmiHASS\nSYS:Prefs\nSYS:WBStartup\n",bad[i]);fclose(f);assert(!amihass_config_load(&cfg)&&!cfg.token[0]);}}
  /* The token lives in its own file; AmiHASS.cfg can be shared safely. */
- {char text[2048];size_t n;struct AmiHASSConfig t;amihass_config_defaults(&t);strcpy(t.connection.url,"https://split.fixture.local");strcpy(t.token,"split-token-fixture-value");t.remote_security=1;assert(amihass_config_save(&t));
+ {char text[2048];size_t n;struct AmiHASSConfig t;amihass_config_defaults(&t);strcpy(t.connection.url,"https://split.fixture.local");strcpy(t.token,"split-token-fixture-value");t.aminotis=1;t.remote_security=1;assert(amihass_config_save(&t));
   f=fopen(AMIHASS_CONFIG_FILE,"rb");assert(f);n=fread(text,1,sizeof(text)-1,f);fclose(f);text[n]=0;assert(!strstr(text,"split-token")&&strstr(text,"split.fixture.local")&&strstr(text," 1\n\n"));
   f=fopen(AMIHASS_TOKEN_FILE,"rb");assert(f);n=fread(text,1,sizeof(text)-1,f);fclose(f);text[n]=0;assert(!strcmp(text,"AMIHASSTOK1\nsplit-token-fixture-value\n"));
-  assert(amihass_config_load(&t)&&!strcmp(t.token,"split-token-fixture-value")&&t.remote_security==1);
+  assert(amihass_config_load(&t)&&!strcmp(t.token,"split-token-fixture-value")&&t.remote_security==1&&t.aminotis==1);
   /* Failed installs keep URL and token as a matching pair. */
   strcpy(t.connection.url,"https://other.fixture.local");strcpy(t.token,"other-token-fixture-value");fail_install=1;assert(!amihass_config_save(&t));assert(amihass_config_load(&t)&&!strcmp(t.token,"split-token-fixture-value")&&!strcmp(t.connection.url,"https://split.fixture.local"));
   strcpy(t.connection.url,"https://other.fixture.local");strcpy(t.token,"other-token-fixture-value");fail_token=1;assert(!amihass_config_save(&t));assert(amihass_config_load(&t)&&!strcmp(t.token,"split-token-fixture-value")&&!strcmp(t.connection.url,"https://split.fixture.local"));
   /* A damaged token file leaves the server unconfigured, not all settings lost. */
-  f=fopen(AMIHASS_TOKEN_FILE,"wb");fputs("garbage\n",f);fclose(f);assert(amihass_config_load(&t)&&!t.token[0]&&!strcmp(t.connection.url,"https://split.fixture.local")&&t.remote_security==1);
+  f=fopen(AMIHASS_TOKEN_FILE,"wb");fputs("garbage\n",f);fclose(f);assert(amihass_config_load(&t)&&!t.token[0]&&!strcmp(t.connection.url,"https://split.fixture.local")&&t.remote_security==1&&t.aminotis==1);
   /* Older cfg with an embedded token: used, then moved out on the next save. */
   assert(DeleteFile(AMIHASS_TOKEN_FILE));f=fopen(AMIHASS_CONFIG_FILE,"wb");fputs("AMIHASSCFG1\nhttps://embedded.fixture.local\n30 0 1 1 60 0 0 0 0\nembedded-token-fixture-value\nSYS:Utilities/AmiHASS\nSYS:Prefs\nSYS:WBStartup\n",f);fclose(f);
-  assert(amihass_config_load(&t)&&!strcmp(t.token,"embedded-token-fixture-value")&&!t.remote_security);assert(amihass_config_save(&t));
+  assert(amihass_config_load(&t)&&!strcmp(t.token,"embedded-token-fixture-value")&&!t.remote_security&&!t.aminotis);assert(amihass_config_save(&t));
   f=fopen(AMIHASS_CONFIG_FILE,"rb");n=fread(text,1,sizeof(text)-1,f);fclose(f);text[n]=0;assert(!strstr(text,"embedded-token"));assert(amihass_config_load(&t)&&!strcmp(t.token,"embedded-token-fixture-value"));
   /* Boot copies in ENV: (RAM) are removed by every save and by scrubbing. */
   assert(CreateDir("ENV:AmiHASS")||1);f=fopen("ENV:AmiHASS/AmiHASS.token","wb");fputs("stale",f);fclose(f);f=fopen("ENV:AmiHASS/AmiHASS.cfg","wb");fputs("stale",f);fclose(f);assert(amihass_config_save(&t));assert(!Lock("ENV:AmiHASS/AmiHASS.token",0)&&!Lock("ENV:AmiHASS/AmiHASS.cfg",0));
   f=fopen("ENV:AmiHASS/AmiHASS.token","wb");fputs("stale",f);fclose(f);amihass_config_scrub_env();assert(!Lock("ENV:AmiHASS/AmiHASS.token",0));
   /* Forget removes the token file. */
   assert(amihass_config_forget());assert(!Lock(AMIHASS_TOKEN_FILE,0)&&!Lock(AMIHASS_TOKEN_FILE ".old",0));assert(amihass_config_load(&t)&&!t.token[0]&&!t.connection.url[0]);
-  t.remote_security=2;assert(!amihass_config_save(&t));}
+  t.aminotis=2;assert(!amihass_config_save(&t));t.aminotis=0;t.remote_security=2;assert(!amihass_config_save(&t));}
  /* Development-era layouts: damaged legacy path files keep the defaults so
   * the migrated settings can still be saved. */
  {struct AmiHASSConfig t;assert(DeleteFile(AMIHASS_CONFIG_FILE));f=fopen("ENVARC:AmiHASS/InstallPath","wb");fputs("WORK:\001Bad\n",f);fclose(f);f=fopen("ENVARC:AmiHASS/PrefsPath","wb");fputs("WORK:GoodPrefs\n",f);fclose(f);

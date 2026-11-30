@@ -4,6 +4,9 @@ import argparse,re,textwrap
 from pathlib import Path
 from release_support import ReleaseError,version
 ROOT=Path(__file__).resolve().parents[1]
+from aminet_rules import validate_short,validate_readme
+SHORT_DESCRIPTION = "Shared Home Assistant connection"
+
 
 def readme(author,uploader,archive_name):
     if archive_name!='AmiHASS.lha':raise ReleaseError('Aminet archive must be named AmiHASS.lha')
@@ -16,7 +19,7 @@ def readme(author,uploader,archive_name):
     for line in re.sub(r'^#{1,3}[ \t]+','',text.strip(),flags=re.M).replace('`','').splitlines():
         lines+=textwrap.wrap(line,76,subsequent_indent='  ') if line.strip() else ['']
     changes='\n'.join(lines)
-    result=f'''Short:        Home Assistant bridge for classic AmigaOS
+    result=f'''Short:        {validate_short(SHORT_DESCRIPTION)}
 Author:       {author}
 Uploader:     {uploader}
 Type:         util/wb
@@ -47,6 +50,8 @@ Licence: MIT; see LICENSE and NOTICE.
     for a,b in [('—','-'),('–','-'),('’',"'"),('“','"'),('”','"')]:result=result.replace(a,b)
     long=[l for l in result.splitlines() if len(l)>78]
     if long:raise ReleaseError('Aminet readme line over 78 characters: '+long[0][:40])
-    return result.encode('ascii','strict')
+    data=result.encode('ascii','strict')
+    validate_readme(data,value,uploader)
+    return data
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--author',default='NovaDock contributors');p.add_argument('--uploader',required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.write_bytes(readme(a.author,a.uploader,'AmiHASS.lha'))

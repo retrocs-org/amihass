@@ -4,7 +4,7 @@ import argparse,hashlib,shutil,stat,subprocess,sys,tempfile,zipfile
 ROOT=Path(__file__).resolve().parents[1]
 def package(output,web=None):
  values=dict(line.split('=',1) for line in (ROOT/'VERSION').read_text().splitlines() if '=' in line)
- version=values['VERSION'];assert version=='0.3','Version changes require maintainer approval'
+ version=values['VERSION'];assert version=='0.4','Version changes require maintainer approval'
  name='AmiHASS-'+version;output=Path(output).resolve();output.mkdir(parents=True,exist_ok=True)
  from release_support import archive_timestamp
  _,stamp=archive_timestamp()

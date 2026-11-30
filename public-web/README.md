@@ -100,3 +100,18 @@ and diagnostics. Download versions and links still come from GitHub releases.
 Record website changes in [changelog.md](changelog.md), separately from the
 application changelog. Use the same version headings and Features, Enhancements
 and Bug fixes sections.
+
+## Control reference and help
+
+The supported-controls table describes existing app capabilities; each device
+still needs to expose the relevant Home Assistant features. Cameras provide
+snapshots, not streaming. The Help section covers connection, certificates,
+installation and memory without JavaScript. Screenshot captions identify the
+captured version (currently 0.2), independently of the dynamic stable download
+version. Development source is not presented as an available release.
+
+Release guides use the exact latest stable GitHub tag. With no release, links are
+labelled Development guides. Known issues are version-specific; 0.4 features
+remain development features until published. Test with `php tests/test_web_guides.php`.
+
+Every application download entry, including Earlier releases, links to that exact tag’s usage guide, requirements and changes, with a short version-specific known-issues list.

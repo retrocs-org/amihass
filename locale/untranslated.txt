@@ -49,7 +49,7 @@ AutoRun:diagnostics.txt
 SetupStartup
 AmiHASSService
 AmiSSL:Certs
-AmiHASS 0.3
+AmiHASS 0.4
 NovaDock contributors
 GitHub
 ctrl alt h
@@ -63,3 +63,141 @@ AmiHASS server: <profile>
 
 # SDK request owner, not visible window text.
 Dashboard.Room
+
+# 0.4 Dashboard options: English fallback pending catalog translation.
+Layout source differs - Layout / Options / Source
+Tile size overlaps another tile or the grid edge.
+Bind current
+Sample home
+Home Assistant
+Home name
+Saved home
+Not bound
+Policy
+Bind only to the intended active server. No URL or token saved.
+Dashboard - source binding
+Bind this dashboard?
+All pages will use the currently selected bridge server.
+Bind
+Source changed or offline; reconnect and try again.
+Large tile text
+Clear indicators
+Legend
+[+] active  [-] inactive  [!] stale/offline  [?] other
+Dashboard - display
+Restore
+Layouts, favourites, schedules, refresh and display; no credentials.
+Dashboard settings only; server connections stay unchanged.
+Dashboard - complete settings backup
+Cannot read existing settings; files preserved.
+Replace settings backup?
+Settings exported without server URLs or tokens.
+Export failed; use a writable .ahsafe file.
+Invalid settings backup; current files preserved.
+Replace saved settings and edits: %u pages, %u favourites, %u schedules?
+Restore complete settings?
+Restore failed; recovery attempted. Restart Dashboard to retry.
+All Dashboard settings restored; source binding will be checked.
+Display
+Settings backup
+Options
+Dashboard-wide preferences. Save keeps source and display changes.
+Dashboard - options
+Tile size
+Tile does not fit - clear adjacent cells or enlarge grid.
+Set white
+Warm
+Neutral
+Cool
+White Kelvin
+%ld to %ld K; lower = warmer
+Refreshing state; changes require a button press.
+AmiHASS - warm / cool white
+Current white value received.
+Current white unknown; choose a value explicitly.
+Enter a whole Kelvin value within the supported range.
+White %ld
+Sending; waiting for matching state.
+Not sent: stale, unavailable or unsupported.
+Source disconnected or mismatched; controls disabled.
+White
+White 4200
+Large reading
+Dashboard settings restore needs recovery; saved files preserved.
+
+# 0.4 repair workflow: English fallback.
+Missing entity - Edit Tile
+Connect the bound home before replacing a tile.
+Choose a different valid replacement entity.
+action cleared (read only)
+tile settings kept
+Replace this tile entity?
+Source changed or offline; replacement cancelled.
+Replace Device
+Dashboard.RepairQA
+Keep custom label
+
+Old entity
+New entity
+Continued
+Read only (unsupported or unverified action cleared)
+Keep
+Label, position, size, refresh and display settings
+
+Schedules
+Refresh / display
+Presets
+%u pages, %u favourites, %u schedules
+Layout only: %u pages, %u presets
+Home
+Unbound layout
+Access
+CONTROLS ENABLED
+Binding
+Bind before server controls
+Matches the current home
+Different home - server selection stays unchanged
+Contents
+Restore Dashboard settings - preview
+Import Dashboard layout - preview
+None
+ [other home]
+%.32s: manual page; refresh %us
+%.32s: %02u-%02u; profile %u
+Camera refresh: %u seconds
+Camera refresh: manual
+Large text: %s; clear indicators: %s
+Tile refresh/display overrides are kept.
+%.32s #%06lx
+Move or Shift by one cell; Swap exchanges occupied tiles.
+Dashboard - move / duplicate / swap
+Already at the grid edge.
+Choose a valid destination.
+Apply position
+X proposed, o original, # occupied, . empty
+Row %u
+Dashboard - tile footprint
+Connect the bound home before choosing a device.
+Footprint
+Choose size and position; Preview shows the grid.
+Could not save this home's layout; existing snapshot kept.
+Could not save active settings; retry Save.
+Second home
+Could not archive the previous home; Save before switching.
+Saved home unreadable; its files are preserved.
+Discard edits
+Stay
+Bind this existing layout in Layout / Options / Source first.
+Bind this existing layout to its intended server first.
+Not enough memory to switch homes; current edits kept.
+Home snapshot unreadable; current layout and files kept.
+Current home
+Save or discard current edits before loading the active home.
+Dashboard - home changed
+Could not save; retry or Stay
+Current edits kept; requests to the other home are blocked.
+Source changed again; current layout kept.
+Could not retain the previous home; switch cancelled.
+Loaded home
+New empty home
+AmiNotis alerts

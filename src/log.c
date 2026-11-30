@@ -38,6 +38,12 @@ static void log_append(const char *line,unsigned long length)
 static const char *event_text(enum AHLogEvent event,long code)
 {
  switch(event){
+ case AH_LOG_NATIVE_FALLBACK:return "Connection: native HTTP fell back to curl; certificate checks remain enabled.";
+ case AH_LOG_PUSH_FALLBACK:return "Connection: live updates lost; selected entities use REST fallback.";
+ case AH_LOG_PUSH_READY:return "Connection: selected-entity live updates established.";
+ case AH_LOG_CONNECT_ATTEMPT:return "Connection: starting authenticated API connection/retry.";
+ case AH_LOG_AUTH_PAUSED:return "Connection: credentials rejected; automatic requests paused until settings reload or Connect.";
+ case AH_LOG_REQUEST_OK:return "Connection: authenticated API health request succeeded.";
  case AH_LOG_MEMORY_RECLAIM:return code==0 ? "Low memory mode: unused libraries reclaimed.":"Low memory mode: memory reclamation failed.";
  case AH_LOG_ACTION_BLOCKED:return "Door or cover action refused: confirm it in Dashboard or allow script control in General Settings.";
  case AH_LOG_SELECTION_FULL:return "Entity limit reached: close a Dashboard page or Browser details to free slots.";
@@ -78,7 +84,7 @@ void ah_log_event(enum AHLogEvent event,long code)
  const char *message=event_text(event,code);struct MsgPort *guard;char stamp[40],line[256];long size=0;size_t length;
  if(!message)return;guard=log_lock();if(!guard)return;
  log_timestamp(stamp);
- if(event==AH_LOG_TEST_FAILED || event==AH_LOG_DOWNLOAD_FAILED)sprintf(line,"[%s] %s (code %ld)\n",stamp,message,code);
+ if(event==AH_LOG_TEST_FAILED || event==AH_LOG_DOWNLOAD_FAILED || event==AH_LOG_NATIVE_FALLBACK)sprintf(line,"[%s] %s%s (code %ld)\n",stamp,event==AH_LOG_NATIVE_FALLBACK ? "":"Connection error: ",message,code);
  else sprintf(line,"[%s] %s\n",stamp,message);
  length=strlen(line);size=log_size();if(size<0)goto done;
  if(size+(long)length>AH_LOG_LIMIT && !log_rotate())goto done;

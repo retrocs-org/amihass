@@ -1,4 +1,4 @@
-# AmiHASS 0.3
+# AmiHASS 0.4
 
 A shared Home Assistant bridge for Classic AmigaOS 3.x and 68000 or better.
 AmiHASSService runs the bridge, AmiHASSPrefs manages its settings and status,
@@ -13,15 +13,22 @@ choose service, Preferences and startup drawers. The results page shows where
 to open Preferences to configure the server and start the service.
 
 Enter the server URL and a long-lived access token in Server Settings, or
-import the token from a text file. HTTPS enables encryption automatically.
+import the token from a text file. A trailing slash is removed; a reverse-proxy
+path prefix such as `https://example.org/homeassistant` is accepted. HTTPS enables encryption automatically.
 Test connection shows its result; Save works even when the server is offline.
 A configured TCP/IP stack, compatible `C:curl`, CA certificates and a correct
 clock are required for HTTPS communication. AmiSSL is also required when curl
 uses its TLS backend. Follow [the dependency installation guide](REQUIREMENTS.txt)
 for download links, installation steps, CPU requirements and connection checks.
 
-All persistent settings, including the token, are stored as local plain text in
-`ENVARC:AmiHASS/AmiHASS.cfg`. Existing AmiHASS settings migrate on saving.
+Persistent settings are stored as local plain text in
+`ENVARC:AmiHASS/AmiHASS.cfg`; the access token is kept separately in
+`ENVARC:AmiHASS/AmiHASS.token`, so the settings file can be shared for support.
+The service removes the boot-time RAM copies of both from `ENV:`. Existing
+AmiHASS settings, including tokens stored inside older cfg files, migrate on
+saving. Opening locks and covers is reserved for the Dashboard, which asks for
+confirmation; General Settings > Script doors also allows it from ARexx, the
+CLI and other SDK clients.
 When already installed, every Installer mode offers **Update AmiHASS** or
 **Uninstall AmiHASS**. Updates preserve settings and restore the previous service
 state. Uninstall stops the service and offers **Keep settings** (the default) or
@@ -232,18 +239,18 @@ Dashboard Controls supports light brightness, RGB color and single-target heater
 
 Server tokens are hidden by default with Show/Hide. Dashboard closing protects unsaved layouts with Save, Discard and Keep Editing.
 
-Selected-entity push updates were investigated; [findings and measurements](docs/SELECTED_UPDATES.md) describe the required native worker. Version 0.3 retains selected-entity REST polling.
+REST polling is the default. Optional selected-entity WebSocket updates use the native worker with REST fallback; see [transport details](docs/SELECTED_UPDATES.md).
 
 ## Release packaging
 
 See [RELEASING.md](RELEASING.md) for the build, verification, preparation and
-publication workflow. The main download is `AmiHASS-0.3.lha`; the client SDK
-is a separate `AmiHASS-0.3-sdk.zip`. Both include SHA-256 checksum files.
+publication workflow. The main download is `AmiHASS-0.4.lha`; the client SDK
+is a separate `AmiHASS-0.4-sdk.zip`. Both include SHA-256 checksum files.
 
 The native SDK also exposes fan speed and cover position/open/close/stop when
 the selected entity advertises those features. NovaDock uses these structured
 bridge controls. They also work with the shared offline sample fan and cover.
-The service remains version 0.3 and its Exec message ABI remains version 1.
+The service remains version 0.4 and its Exec message ABI remains version 1.
 
 ## Shared polling and action feedback
 
@@ -359,3 +366,8 @@ Fast RAM drop, not an exact allocation measurement for one process.
 
 Preferences includes retry timing, Reconnect now and a local installation Health Check.
 Dashboard tiles show confirmed/cached age and can swap positions across pages.
+
+Development 0.4 adds non-destructive room-page merges, per-tile camera intervals,
+keyboard navigation and a connection timeline. See the [usage guide](docs/USAGE.md)
+and [sample performance checks](docs/PERFORMANCE.md). Stable downloads continue
+to follow published releases.

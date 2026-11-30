@@ -1,4 +1,4 @@
-# AmiHASS SDK 0.3
+# AmiHASS SDK 0.4
 
 A small C client for the central AmiHASSService on AmigaOS 3.x. Applications use
 local Exec messages, never a Home Assistant token or their own HTTP connection.
@@ -175,3 +175,26 @@ AMIHASS_RECONNECT retries the saved connection without clearing active client
 selections or reloading configuration. AMIHASS_RELOAD applies saved settings.
 STATUS retry.remaining reports seconds until an automatic retry; zero also
 covers disabled retries and authentication rejection. Check the server state.
+
+### Optional source-bound clients (0.4)
+
+Include `source_identity.h`, derive a key with `ah_source_key(status.server, key)`
+and call `amihass_client_bind(&client, key)` before reads or actions. Use `sample`
+for Sample data. Keep the intended key with your layout; do not silently replace
+it after a server switch. Mismatches return `AMIHASS_STALE` with
+`source_mismatch`, before any device request. Close clears a client's binding;
+bind again after reopening it. Up to eight bound clients per process are supported.
+A binding is optional for older clients. Exec message ABI 1 and client structure
+remain unchanged. Recompile SDK clients to use the new helper.
+
+Compatible lights expose `control.white_kelvin`, `control.white_min` and
+`control.white_max` metadata, in K. `White 3000` sets `color_temp_kelvin` through
+light.turn_on, subject to advertised limits. An unknown current value is not a
+confirmation. `amihass_control_matches` requires matching Kelvin and an on state.
+The C parser accepts modern Kelvin attributes; deprecated mired attributes are
+not used. See the official Home Assistant light.turn_on action documentation.
+
+For a confirmed missing state, QUERY/SUBSCRIBE return AMIHASS_UNAVAILABLE with
+item.state = AMIHASS_STATE_ENTITY_MISSING (`entity_missing`). HTTP 404 and explicit
+batch missing=true use this marker; ordinary unavailable states and failed
+requests do not. It is an additive ABI 1 state marker, not a new result code.

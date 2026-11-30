@@ -145,7 +145,7 @@ retained in `outputs/novadock-0.5-pairing/qa/`.
 No live device actions or publication occurred. These local development-package
 results do not replace source-bound readiness after freezing a clean release.
 Physical-device tests and interactive Installer prompt inspection remain separate
-checks. The application version remains 0.3.
+checks. The application version remains 0.4.
 
 ## Extended sample-only stability
 
@@ -189,3 +189,14 @@ Use NAT if the bridged LAN does not provide a DHCP address to the guest.
 `--bridge-test` checks the helper; AutoRun/network.txt and fixture request counts
 verify actual guest networking. A network_down result with zero fixture requests
 is not evidence of a TLS or server failure.
+
+## 0.4 small-machine checks
+
+See [performance measurements](../docs/PERFORMANCE.md) for the sample-only
+68020/68030 and 640×256 matrix. The runner preserves existing emulator sessions.
+
+0.4 `settings-backup.json` tests complete settings export, first restore,
+replacement restore and interrupted marker recovery using RAM: sample fixtures.
+The small-screen runner accepts `settings-backup`. Dashboard SELFTEST additionally
+checks source guards, Kelvin readback, spanned geometry and actual 16-pixel fonts.
+All of these tests avoid installed settings and real devices.

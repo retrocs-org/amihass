@@ -1710,3 +1710,15 @@ main>.novadock-info {
 @media (max-width: 520px) {
   .bridge-feature-grid { grid-template-columns: 1fr; gap: 22px; }
 }
+
+/* Native control reference and short, keyboard-accessible help. */
+.capability-scroll { overflow-x:auto; margin-top:2rem; }
+.capability-scroll:focus-visible, .troubleshooting summary:focus-visible { outline:2px solid var(--blue); outline-offset:4px; }
+.capability-table { width:100%; border-collapse:collapse; font-size:1rem; text-align:left; }
+.capability-table caption { text-align:left; color:#b6b8c1; padding-bottom:1rem; }
+.capability-table th, .capability-table td { border-bottom:1px solid #34363d; padding:1rem; vertical-align:top; }
+.capability-table th { color:#f3f4f5; }.capability-table td { color:#b6b8c1; }
+.troubleshooting details { border:0; border-bottom:1px solid #34363d; margin:0; padding:1.1rem 0; }
+.troubleshooting summary { cursor:pointer; font-size:1.125rem; color:#f3f4f5; }
+.troubleshooting details p, .release-explainer { max-width:65ch; color:#b6b8c1; line-height:1.7; margin-top:1rem; }
+@media(max-width:600px) { .capability-table th,.capability-table td { padding:.75rem .5rem; } }

@@ -8,9 +8,13 @@ source=r'''
 #include <stdio.h>
 #include <string.h>
 #include "dashboard.h"
+#include "dashboard_homes.h"
 #include "nd_panel.h"
 typedef long BPTR;
-struct Dash {struct AHDashboardLayout layout;struct AHDashboardBook book;int dirty,undo_dirty;unsigned long status_due;char status[160];};struct NDPanel {int unused;};static struct NDPanel panel;
+struct Dash {struct AHDashboardLayout layout;struct AHDashboardBook book;int dirty,undo_dirty,auto_homes,home_loaded;char defer_home[64];unsigned long status_due;char status[160];};struct NDPanel {int unused;};static struct NDPanel panel;
+static struct AHPageProfiles page_profiles;
+int ah_home_save(const struct AHDashboardBook *b,const struct AHPageProfiles *p,const char *r){(void)b;(void)p;(void)r;return 1;}
+int ah_profiles_save(const struct AHPageProfiles *p,const char *r){(void)p;(void)r;return 1;}
 static int events[3],next,saves,fail_first,opens,prompts,errors,panel_fail,closes;
 static BPTR CreateDir(const char *path){assert(!strcmp(path,"ENVARC:AmiHASS"));return 1;}static void UnLock(BPTR lock){assert(lock==1);}
 int ah_dashboard_book_save(const struct AHDashboardBook *layout,const char *path){(void)layout;assert(!strcmp(path,AH_DASH_FILE));++saves;return !(fail_first&&saves==1);}

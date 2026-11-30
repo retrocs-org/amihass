@@ -17,12 +17,13 @@ source=r'''
 #define AMIHASS_BUSY 6
 #endif
 #define AMIHASS_STATE_SELECTION_FULL "selection_full"
-struct Dash {struct AHActionProgress progress[24];int in_controls;struct AHDashboardBook book;struct AHDashboardLayout layout;struct {void *pending;} client;int dirty;struct AHControls controls[1];int editing,results[1],selected,ready,action_failed,fresh,force;unsigned long ticks,next,status_due,read_serial[1];struct AmiHASSEntity values[1];char status[160];};
+struct Dash {struct AHActionProgress progress[24];int in_controls,source_blocked;struct AHDashboardBook book;struct AHDashboardLayout layout;struct {void *pending;} client;int dirty;struct AHControls controls[1];int editing,results[1],selected,ready,action_failed,fresh,force;unsigned long ticks,next,status_due,read_serial[1];struct AmiHASSEntity values[1];char status[160];};
 struct NDPanel {int unused;};static struct NDPanel panel;
 static int events,mode,issued,finished,confirmed,timed_out;static unsigned long confirmed_at;
 static void ui_close(struct Dash *d){(void)d;}static void pause_client(struct Dash *d){(void)d;}static int ui_open(struct Dash *d){(void)d;return 1;}static void update(struct Dash *d){(void)d;}
 static int media_controls(struct Dash *d,int selftest){(void)d;(void)selftest;return 1;}
-static int ah_camera_view(const char *entity,int selftest){(void)entity;(void)selftest;assert(0);return 0;}
+static int ah_camera_view_bound(const char *entity,int selftest,const char *key){(void)entity;(void)selftest;(void)key;assert(0);return 0;}
+static void white_controls(struct Dash *d){(void)d;assert(0);}
 static void basic_controls(struct Dash *d){(void)d;}
 static int read_only_details(struct Dash *d,int selftest){(void)d;(void)selftest;return 1;}
 static void Delay(int n){(void)n;}

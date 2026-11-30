@@ -1,4 +1,4 @@
-AmiHASS 0.3 - Requirements
+AmiHASS 0.4 - Requirements
 ==========================
 
 Classic AmigaOS 3.x, a 68000 or better CPU, and Installer 42 or newer.
@@ -91,3 +91,5 @@ Persistent TLS uses additional resident RAM. Low memory mode uses REST instead.
 Camera snapshots use datatypes.library 39+ and installed JPEG/PNG picture
 datatypes for those formats. The offline sample camera uses built-in ILBM.
 Allow RAM for a 256 KiB image cache, client image copy and datatype decoding.
+
+Optional large Dashboard tile text uses Topaz 16 through diskfont.library.

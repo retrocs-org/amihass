@@ -1,4 +1,4 @@
-# AmiHASS 0.3 - Amiga Home Assistant
+# AmiHASS 0.4 - Amiga Home Assistant
 
 A standalone Home Assistant bridge for Classic AmigaOS 3.x and 68000 or better.
 AmiHASSService owns the connection, credentials, selected-entity cache and
@@ -656,7 +656,8 @@ tiles, actions, display settings and color presets. It contains no server URL,
 token, current device readings or camera images. Import previews the page and
 preset counts and asks before replacing the draft. Save the Dashboard to keep
 an import. Entity IDs must exist on the receiving Home Assistant instance.
-Camera auto-refresh settings and favourites are separate app settings.
+The global camera-refresh setting and favourites are separate app settings.
+Per-tile camera overrides are included in the layout from version 0.4.
 
 ## Creating a room page
 
@@ -684,3 +685,153 @@ or disconnected. Only one preview is fetched at a time; failures keep the
 previous image and wait for the next interval. Settings are stored in
 ENVARC:AmiHASS/CameraRefresh.cfg; invalid settings fall back to Manual.
 Keep settings preserves this choice during uninstall; Remove settings deletes it.
+
+
+## Changes in 0.4
+
+### Refresh a room page without losing edits
+
+Open Layout → Templates → From room, choose a room and press Preview.
+Press Merge preview to compare it with the current page. The preview reports
+new entities and how many existing entity tiles will be kept. Use Page asks
+for confirmation before applying it; Close cancels.
+
+Matching tiles keep their label, action, position, gauge limits and refresh
+settings. New entities fill empty cells with no click action. Rows grow when
+necessary, within the current column count and six-row limit. If there is
+not enough space, nothing changes. Existing tiles absent from discovery are
+kept: a bounded catalogue may not include every entity in the room. Remove
+unwanted tiles explicitly. Undo restores the page after applying a merge.
+Choosing another room or type requires a fresh preview. Source checks still
+reject a preview if the server changes or disconnects before confirmation.
+
+### Camera intervals per tile
+
+Edit a camera tile and choose Photo refresh: Global setting, Manual,
+1 minute, 5 minutes or 15 minutes. Global setting follows Layout → Cameras;
+Manual prevents automatic refresh of that tile even when the global setting
+is automatic. Refresh photo remains available for a manual request.
+
+Overrides are saved with the layout and included in .ahdash exports. Version
+0.4 writes layout format 7; formats 1–6 still load, with each camera following
+the global setting. Older app versions cannot read format 7, so keep a backup
+before switching back. Automatic requests remain visible-only, single-flight,
+and paused while inactive, editing, disconnected or showing an unavailable
+camera. No video streaming is provided.
+
+### Keyboard and smaller screens
+
+In Dashboard, arrows select a tile; Tab and Shift-Tab step through tiles.
+Selection scrolls to the chosen row without sending a control. Return opens
+or activates the selected tile, using the same confirmation and read-only
+checks as a mouse click. F1 edits a tile, F2 opens Layout and F3 toggles Edit
+Mode. Ctrl-S saves and Ctrl-Z undoes a layout edit. Help opens the guide.
+Held Return does not repeatedly activate a tile.
+
+In settings panels, F1–F6 activate enabled bottom buttons from left to right
+(the number depends on the panel). Tab cycles through text fields; Escape
+closes the panel. Ctrl-S saves panels that have a Save button. Panels with up to ten fields use tighter spacing when needed on a 640×256
+Workbench screen, including General Settings and Health.
+
+### Connection timeline
+
+Open Show server logs in Preferences. Connection timeline filters the bounded
+local log to connections, network status, retries, authentication failures
+and transport fallback. Switch to All events for service and memory events.
+Lines are chronological, with the most recent at the bottom. Refresh reads
+local files; it does not operate devices or make a network request.
+
+API health successes provide periodic successful-request markers. Native HTTP
+fallback to curl, loss or recovery of live updates and authentication pauses
+have explicit entries. Exact current ages and counters remain available in
+Diagnostics. Logs never accept tokens, URLs or response bodies as arguments.
+
+### Keep a Dashboard with its home
+
+Open **Layout → Options → Source**, name the home and choose **Bind current**.
+Confirm the intended active server, then Save. Binding covers every page in
+this Dashboard. Existing server layouts remain blocked until explicitly bound.
+Sample layouts can still be tried without setup. Switching to another server
+blocks values, actions, graphs and camera requests until the binding matches.
+The service also checks each scoped request. Bind again only when deliberately
+moving a layout to a different home. Saved identifiers are hashes, not URLs or tokens.
+
+### Warm and cool white
+
+For a compatible light, open **Controls → White**. Enter a whole Kelvin value
+or choose Warm, Neutral or Cool, then apply. Warm uses the light's lowest
+supported Kelvin value; Cool uses its highest. Opening controls sends no action.
+The bridge confirms the requested value by reading it back. Missing capability
+limits disable white controls. RGB presets remain separate from white temperature.
+
+### Larger tiles and clearer text
+
+In **Edit Tile**, choose **Tile size**: 1×1, 2×1, 1×2 or 2×2. Clear neighbouring
+cells first; overlaps and out-of-grid placements are rejected. Move, duplicate,
+swap, resize and keyboard navigation preserve occupied cells. On short screens,
+a tall tile is clipped to the visible rows and appears once per viewport.
+
+**Layout → Options → Display** offers large tile text (Topaz 16) and clear state
+indicators: [+] active, [-] inactive, [!] stale/offline, [?] another state. Labels,
+values and text remain readable without relying on colour. Two columns work best
+with large text. Missing Topaz 16 produces a notice and uses the standard font.
+Save retains these display choices.
+
+### Complete Dashboard backup
+
+Use **Layout → Options → Backup** for a `.ahsafe` bundle. It includes
+all pages, tile settings, source binding, RGB presets, favourites, page schedules,
+refresh profiles, global camera interval and display choices. Current unsaved
+layout edits are included. Server connections, tokens, startup settings and
+installation paths are excluded. Restoring replaces saved Dashboard settings
+and current edits after confirmation; it clears Undo and rechecks the source.
+An interrupted restore is recovered at the next Dashboard start. Keep the original
+backup until you have checked the restored settings.
+
+The existing **Layout → Export/Import** `.ahdash` option remains layout-only.
+Formats 1–6 import into format 7; older applications cannot read format 7.
+
+Wide camera tiles use previews up to 96×64 pixels; tall graph tiles give the graph more height. Snapshot downloads stay bounded.
+
+### Repair a missing or renamed entity
+
+A confirmed missing state shows **Missing entity - Edit Tile**. This means Home
+Assistant could not find that entity ID; it does not prove permanent deletion.
+Temporary unavailable states and connection failures are kept separate. If the ID
+returns, normal updates remove the notice. Checks
+follow normal polling for the tiles you use; no whole-server scan runs.
+
+Click the missing tile, or select any tile and choose **Edit Tile → Replace Device**.
+Use the device picker to select its replacement, then review the old and new IDs
+and confirm. The original label, grid position, size, refresh, reading, gauge range
+and timestamp settings stay intact. A saved click action stays only when fresh
+capabilities support it; otherwise the replacement starts read-only. Review the
+editor and choose **Apply**, then **Save**. Cancel leaves the original tile intact.
+Undo restores the previous tile before saving, as with other layout edits.
+
+Replacement affects only the selected tile. Other tiles using the old entity ID
+can be replaced separately. Renames are never guessed from similar names. Connect
+the bound home first; a source change cancels the replacement. Replacing a tile
+reads states and capabilities and sends no device-control commands.
+
+## Separate dashboards for each home
+
+The Dashboard follows the active server and loads its saved pages and schedules. A new home starts with an empty layout; Sample data has its own layout. When switching with unsaved edits, choose Save, Discard edits or Stay. Stay keeps the draft; controls remain blocked while the service uses another home. Older unbound layouts require explicit home binding before automatic switching.
+
+Home snapshots live in `ENVARC:AmiHASS/Homes`. They contain hashed server identities, never tokens or server URLs. Keep settings during uninstall preserves them; Remove settings deletes owned snapshots. Corrupt snapshots are preserved and reported rather than overwritten.
+
+## Tile placement previews
+
+Use Preview in Edit Tile to see its proposed footprint: X is the new position, o the old footprint, # another tile and . an empty cell. Conflicts identify the occupied position or grid edge. Return to the editor to adjust the draft. Move-more moves or copies an edited tile to another page; one-cell moves work for larger tiles too.
+
+## Inspect a backup before restoring
+
+The restore preview shows its home, source match, read-only setting and counts. Select Pages, Favourites, Schedules, Refresh / display or Presets, then use Previous and Next to inspect every entry. Cancel leaves settings unchanged. A complete backup includes the current home's pages and schedules plus shared favourites and camera policy; it does not bundle every home snapshot. Automatic home switching changes pages and schedules only.
+
+## AmiNotis alerts
+
+Enable **General Settings → AmiNotis alerts**, then Save in Preferences. Start AmiNotis separately. AmiHASS sends local notifications for a successful connection, a lost connection after it was established, restored connectivity and rejected credentials. Repeated retries do not repeat the same alert. Deliberate disconnects and Sample data do not produce connection-loss warnings.
+
+Home Assistant persistent notifications are forwarded when **Live updates** is enabled and Low memory mode is off. Enabling AmiNotis keeps the notification subscription active without an open Browser or Dashboard. Existing notifications may appear once when first enabled; unchanged replayed notifications are suppressed for the current source/session. Messages use AmiNotis's normal presentation rules, including quiet mode and mute settings.
+
+The integration is optional and off by default. It uses the native `AMINOTIS.SERVICE` Exec port, requires the version-2 protocol and history capability, and never starts AmiNotis or sends commands to Home Assistant devices. Connection alerts contain no server URLs or tokens. Forwarded notification text is the Home Assistant message itself, limited to the bridge's 255-character message cache. Delivery is best effort, with four queued messages, a three-second timeout and no backlog replay when AmiNotis is absent. HA notification removals do not delete AmiNotis history. If another adapter forwards the same HA notifications, enable only one forwarding path to avoid duplicates.

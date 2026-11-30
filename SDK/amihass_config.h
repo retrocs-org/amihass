@@ -10,7 +10,7 @@ struct AmiHASSConfig {
  char service_dir[300],prefs_dir[300],startup_dir[300];int boot,reconnect,low_memory,sample_mode;unsigned int retry_interval,background_budget;int recovered,push_updates;
  /* 1: door/cover actions from ARexx, CLI and other SDK clients run without the
   * Dashboard's confirmation. Default 0: only the Dashboard may send them. */
- int remote_security;
+ int remote_security,aminotis;
 };
 void amihass_config_defaults(struct AmiHASSConfig *config);
 int amihass_config_load(struct AmiHASSConfig *config);

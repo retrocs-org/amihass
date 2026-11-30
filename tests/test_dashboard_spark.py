@@ -9,6 +9,7 @@ program=r'''
 #include <string.h>
 #include "dashboard_spark.h"
 static int sends,last_offset,result=AMIHASS_OK,points=40;static char last_entity[96];static struct AmiHASSMessage *queued;
+int amihass_client_bind(struct AmiHASSClient *c,const char *key){(void)c;(void)key;return 1;}
 void FreeVec(void *p){free(p);}
 int amihass_history(struct AmiHASSClient *c,const char *owner,const char *entity,int hours,int offset){int i;struct AmiHASSMessage *m;(void)owner;assert((hours==24||hours==6||hours==1)&&!c->pending);++sends;last_offset=offset;strcpy(last_entity,entity);m=calloc(1,sizeof(*m));m->result=result;m->offset=offset;m->total=result==AMIHASS_OK?points:0;for(i=0;i<AMIHASS_PAGE&&offset+i<m->total;++i)sprintf(m->items[i].state,"%d.5",offset+i);m->count=result==AMIHASS_OK?i:0;queued=m;c->pending=m;return 1;}
 struct AmiHASSMessage *amihass_reply(struct AmiHASSClient *c){struct AmiHASSMessage *m=queued;queued=NULL;c->pending=NULL;return m;}

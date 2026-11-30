@@ -7,13 +7,14 @@
 void FreeVec(void *);
 #endif
 #include "dashboard_spark.h"
+#include "dashboard_source.h"
 void ah_sparks_init(struct AHSparks *s){memset(s,0,sizeof(*s));s->tile=-1;}
 void ah_sparks_close(struct AHSparks *s){amihass_client_close(&s->client);s->tile=-1;s->again=0;}
 void ah_sparks_reset(struct AHSparks *s){ah_sparks_close(s);memset(s->entity,0,sizeof(s->entity));memset(s->at,0,sizeof(s->at));memset(s->count,0,sizeof(s->count));}
 unsigned long ah_sparks_signal(const struct AHSparks *s){return amihass_client_signal(&s->client);}
 int ah_sparks_waiting(const struct AHSparks *s){return s->tile>=0;}
 static int ask(struct AHSparks *s,int tile,int offset)
-{s->offset=offset;return amihass_history(&s->client,"AmiHASS.Dashboard",s->entity[tile],s->hours[tile],offset);}
+{char key[64];ah_source_key(s->source,key);s->offset=offset;if(!amihass_client_bind(&s->client,key))return 0;return amihass_history(&s->client,"AmiHASS.Dashboard",s->entity[tile],s->hours[tile],offset);}
 int ah_sparks_step(struct AHSparks *s,const struct AHDashboardLayout *l,time_t now)
 {
  struct AmiHASSMessage *m;unsigned int i;int changed=0,k;long v;

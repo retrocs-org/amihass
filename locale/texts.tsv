@@ -53,10 +53,10 @@ Devices	Enheter	Geräte
 All entities	Alla entiteter	Alle Entitäten
 Search	Sök	Suchen
 Open	Öppna	Öffnen
-AmiHASS Browser 0.3 - Sample data	AmiHASS-bläddrare 0.3 - Exempeldata	AmiHASS-Browser 0.3 - Beispieldaten
-AmiHASS Browser 0.3 - Devices	AmiHASS-bläddrare 0.3 - Enheter	AmiHASS-Browser 0.3 - Geräte
+AmiHASS Browser 0.4 - Sample data	AmiHASS-bläddrare 0.4 - Exempeldata	AmiHASS-Browser 0.4 - Beispieldaten
+AmiHASS Browser 0.4 - Devices	AmiHASS-bläddrare 0.4 - Enheter	AmiHASS-Browser 0.4 - Geräte
 Cannot open AmiHASS Browser (400x240 screen required).	Kan inte öppna AmiHASS-bläddraren (skärm på 400x240 krävs).	AmiHASS-Browser kann nicht geöffnet werden (400x240-Bildschirm nötig).
-AmiHASS Browser 0.3 - Entities	AmiHASS-bläddrare 0.3 - Entiteter	AmiHASS-Browser 0.3 - Entitäten
+AmiHASS Browser 0.4 - Entities	AmiHASS-bläddrare 0.4 - Entiteter	AmiHASS-Browser 0.4 - Entitäten
 All labels	Alla etiketter	Alle Labels
 Manual	Manuell	Manuell
 30 seconds	30 sekunder	30 Sekunden
@@ -119,10 +119,10 @@ Details	Detaljer	Details
 Done	Klar	Fertig
 Edit Mode	Redigeringsläge	Bearbeitungsmodus
 %u ent ~%lu.%lu polls/min	%u ent ~%lu.%lu avläsn./min	%u Ent. ~%lu.%lu Abfr./min
-AmiHASS Dashboard 0.3 - READ ONLY - unsaved	AmiHASS-instrumentpanel 0.3 - SKRIVSKYDDAD - osparad	AmiHASS-Dashboard 0.3 - NUR LESEN - ungespeichert
-AmiHASS Dashboard 0.3 - READ ONLY	AmiHASS-instrumentpanel 0.3 - SKRIVSKYDDAD	AmiHASS-Dashboard 0.3 - NUR LESEN
-AmiHASS Dashboard 0.3 - unsaved layout	AmiHASS-instrumentpanel 0.3 - osparad layout	AmiHASS-Dashboard 0.3 - ungespeichertes Layout
-AmiHASS Dashboard 0.3	AmiHASS-instrumentpanel 0.3	AmiHASS-Dashboard 0.3
+AmiHASS Dashboard 0.4 - READ ONLY - unsaved	AmiHASS-instrumentpanel 0.4 - SKRIVSKYDDAD - osparad	AmiHASS-Dashboard 0.4 - NUR LESEN - ungespeichert
+AmiHASS Dashboard 0.4 - READ ONLY	AmiHASS-instrumentpanel 0.4 - SKRIVSKYDDAD	AmiHASS-Dashboard 0.4 - NUR LESEN
+AmiHASS Dashboard 0.4 - unsaved layout	AmiHASS-instrumentpanel 0.4 - osparad layout	AmiHASS-Dashboard 0.4 - ungespeichertes Layout
+AmiHASS Dashboard 0.4	AmiHASS-instrumentpanel 0.4	AmiHASS-Dashboard 0.4
 Previous rows	Föregående rader	Vorherige Zeilen
 Next rows	Nästa rader	Nächste Zeilen
 Edit Tile	Redigera ruta	Kachel bearbeiten
@@ -668,3 +668,15 @@ Source changed or offline; preview the room again.	Datakällan ändrad/offline; 
 From room	Från rum	Aus Raum
 Export/Import	Export/import	Export/Import
 %.20s: %u/%d; no click actions	%.20s: %u/%d; inga klickåtgärder	%.20s: %u/%d; ohne Klickaktionen
+Rows up	Rader upp	Zeilen hoch
+Rows down	Rader ned	Zeilen runter
+Merge preview	Slå ihop	Ergänzen
+Not enough free cells; keep this page or clear space first.	För få lediga rutor; frigör plats först.	Zu wenig freie Felder; zuerst Platz schaffen.
+Merge: %u new; %u kept. Use Page to confirm.	Slå ihop: %u nya; %u kvar. Använd sida bekräftar.	Neu: %u; behalten: %u. Mit Seite nutzen bestätigen.
+Add %u entities and keep %u existing tiles?	Lägg till %u entiteter och behåll %u rutor?	%u Entitäten hinzufügen und %u Felder behalten?
+Merge	Slå ihop	Zusammenführen
+Global setting	Global inställning	Globale Einstellung
+Photo refresh	Bildintervall	Bildintervall
+Connection timeline: %d lines; oldest first, latest at bottom	Anslutningshistorik: %d rader; senaste längst ned	Verbindungsverlauf: %d Zeilen; neueste unten
+Connection timeline	Anslutningshistorik	Verbindungsverlauf
+All events	Alla händelser	Alle Ereignisse

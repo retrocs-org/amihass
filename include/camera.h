@@ -12,5 +12,6 @@ int ah_camera_reply(struct AHCamera*,struct AmiHASSMessage*,unsigned long now);
 int ah_camera_path(const char*,char*,unsigned int);
 /* small: 96x60 for Dashboard tiles (drawn at 48x30) instead of 320x200. */
 int ah_camera_path_size(const char*,int small,char*,unsigned int);
+int ah_camera_view_bound(const char *entity,int selftest,const char *source);
 int ah_camera_view(const char *entity,int selftest);
 #endif

@@ -15,7 +15,7 @@ def validate(root, inventory):
 
 def runtime_inventory(root):
     result={name:name for name in RUNTIME}
-    for name in ('USAGE.md','SDK.md','SELECTED_UPDATES.md','AMI2HA-LICENSE.txt'):
+    for name in ('USAGE.md','SDK.md','SELECTED_UPDATES.md','AMI2HA-LICENSE.txt','PERFORMANCE.md','KNOWN-ISSUES.md'):
         result['Docs/'+name]='docs/'+name
     result['Docs/RELEASE-LICENSE.txt']='tools/RELEASE-LICENSE.txt'
     result['AmiHASS.guide']='docs/AmiHASS.guide'
@@ -26,7 +26,7 @@ def runtime_inventory(root):
     return validate(root,result)
 
 def sdk_inventory(root):
-    names=('amihass.h','amihass_core.h','utf8_display.h','amihass_config.h','amihass_client.c','quote.c','example.c','nd_reply.h','nd_interaction.h','README.MD','Makefile')
+    names=('amihass.h','source_identity.h','amihass_core.h','utf8_display.h','amihass_config.h','amihass_client.c','quote.c','example.c','nd_reply.h','nd_interaction.h','README.MD','Makefile')
     result={name:'SDK/'+name for name in names}
     result.update({'REFERENCE.md':'docs/SDK.md','AmiHASSExample':'AmiHASSExample','LICENSE':'LICENSE','NOTICE':'NOTICE','RELEASE-LICENSE.txt':'tools/RELEASE-LICENSE.txt'})
     return validate(root,result)

@@ -20,7 +20,7 @@ static long log_size(void){struct stat s;return stat(AH_LOG_FILE,&s)==0 ? (long)
 static int log_rotate(void){remove(AH_LOG_PREVIOUS);return rename(AH_LOG_FILE,AH_LOG_PREVIOUS)==0;}
 static void log_append(const char *line,unsigned long length){FILE *f=fopen(AH_LOG_FILE,"ab");if(f){fwrite(line,1,length,f);fclose(f);}}
 static void log_timestamp(char stamp[40]){strcpy(stamp,"17-Nov-26 14:30:00");}
-struct LogView {char lines[AH_LOG_LINES][160];int count,first,columns;};
+struct LogView {char lines[AH_LOG_LINES][160];int count,first,columns,timeline;};
 '''+writer+reader+r'''
 static long size(const char *path){struct stat s;return stat(path,&s)==0 ? (long)s.st_size:0;}
 int main(void){struct LogView view;int i,j;char *all;FILE *file;long length;

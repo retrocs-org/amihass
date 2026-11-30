@@ -1,0 +1,7 @@
+{
+  "name": "AmiHASS 0.4 complete settings transaction and interruption recovery",
+  "application": "QATests:AmiHASSSettingsCheck",
+  "arguments": [],
+  "timeoutSeconds": 60,
+  "expectedReturnCode": 0
+}

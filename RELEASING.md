@@ -1,7 +1,7 @@
-# AmiHASS 0.3 releases
+# AmiHASS 0.4 releases
 
 The release workflow follows Beam68: build once, verify the exact artifacts,
-prepare reviewed copies, then publish those same bytes. Version stays at 0.3.
+prepare reviewed copies, then publish those same bytes. Version stays at 0.4.
 The pipeline does not require Git for local building or preparation.
 
 ## Configure
@@ -23,10 +23,10 @@ or exact 1Password references, never in build env or committed configuration.
 Use the same external configuration and output directory throughout:
 
 ```sh
-python3 tools/release.py plan --config /path/to/release.json --output outputs/release-0.3
-python3 tools/release.py build --config /path/to/release.json --output outputs/release-0.3
-python3 tools/release.py check --config /path/to/release.json --output outputs/release-0.3
-python3 tools/release.py prepare --config /path/to/release.json --output outputs/release-0.3
+python3 tools/release.py plan --config /path/to/release.json --output outputs/release-0.4
+python3 tools/release.py build --config /path/to/release.json --output outputs/release-0.4
+python3 tools/release.py check --config /path/to/release.json --output outputs/release-0.4
+python3 tools/release.py prepare --config /path/to/release.json --output outputs/release-0.4
 ```
 
 Build scans public inputs, runs portable tests, forces all native builds,
@@ -47,7 +47,7 @@ excluding local configuration, credentials, build products and nested archives.
 ## Stage and test
 
 ```sh
-python3 tools/stage-builds.py --output outputs/release-0.3 --destination /path/to/builds
+python3 tools/stage-builds.py --output outputs/release-0.4 --destination /path/to/builds
 ```
 
 This verifies the archive and checksum, backs up replaced owned files and
@@ -56,7 +56,7 @@ Unrelated files and existing custom drawer icons are retained. Runtime payload
 and SDK inventories are shared by the builders and verification tools.
 After building the native QA driver with `make qa`, prepare the verified runtime
 and SDK together with `python3 tools/prepare_release_qa.py
-outputs/release-0.3/AmiHASS-0.3.lha build/qa-release` (one command on one line).
+outputs/release-0.4/AmiHASS-0.4.lha build/qa-release` (one command on one line).
 Use Amiga Workbench.app's isolated test workflow described in `qa/README.md`.
 Never interrupt an existing user or another project's emulator session.
 
@@ -75,7 +75,7 @@ Publication requires a clean Git checkout, an unchanged prepared manifest,
 valid credentials, and explicit `--confirm-publish`:
 
 ```sh
-python3 tools/release.py publish --config /path/to/release.json --output outputs/release-0.3 --to github --confirm-publish
+python3 tools/release.py publish --config /path/to/release.json --output outputs/release-0.4 --to github --confirm-publish
 ```
 
 Publication checks remote conflicts before mutation, uses annotated tags,
@@ -96,10 +96,10 @@ The build compiles the example from the actual SDK ZIP in a disposable directory
 Run each native suite against the verified runtime and SDK:
 
 ```sh
-python3 tools/run-release-qa.py --config /path/to/release.json --output outputs/release-0.3 --suite installer
-python3 tools/run-release-qa.py --config /path/to/release.json --output outputs/release-0.3 --suite integration
-python3 tools/run-release-qa.py --config /path/to/release.json --output outputs/release-0.3 --suite sample-memory
-python3 tools/release.py readiness --config /path/to/release.json --output outputs/release-0.3
+python3 tools/run-release-qa.py --config /path/to/release.json --output outputs/release-0.4 --suite installer
+python3 tools/run-release-qa.py --config /path/to/release.json --output outputs/release-0.4 --suite integration
+python3 tools/run-release-qa.py --config /path/to/release.json --output outputs/release-0.4 --suite sample-memory
+python3 tools/release.py readiness --config /path/to/release.json --output outputs/release-0.4
 ```
 
 For the optional extended sample-only run, use `--suite sample-stability`.
@@ -144,9 +144,9 @@ profiles afterward. An explicit private fixture can still test a real server.
 
 ## Public release format
 
-GitHub and GitLab use the exact numeric version as the tag (`0.3`) and
-`AmiHASS 0.3` as the release title. Tags with a `v` prefix or project name are
-rejected. VERSION remains 0.3 until the maintainer explicitly changes it.
+GitHub and GitLab use the exact numeric version as the tag (`0.4`) and
+`AmiHASS 0.4` as the release title. Tags with a `v` prefix or project name are
+rejected. VERSION remains 0.4 until the maintainer explicitly changes it.
 
 Release bodies contain change bullets under these headings only, in this order:
 
@@ -165,8 +165,8 @@ heading named Bug fixes is rendered as Bugs. Optional --notes files must match
 the generated change notes exactly. docs/RELEASE-NOTES.md is a review copy.
 
 Aminet uploads are always named AmiHASS.lha with AmiHASS.readme. GitHub and
-GitLab retain versioned archive names such as AmiHASS-0.3.lha and the separate
-AmiHASS-0.3-sdk.zip. The Aminet archive is an exact copy of the verified runtime.
+GitLab retain versioned archive names such as AmiHASS-0.4.lha and the separate
+AmiHASS-0.4-sdk.zip. The Aminet archive is an exact copy of the verified runtime.
 
 ## Explicit replacement of published 0.1
 
@@ -201,3 +201,12 @@ permissions disabled. Its output stays in process memory; the temporary token
 is not printed or saved to 1Password. Failure or cancellation stops publication
 before remote changes. The active 1Password account supplies App credentials.
 Environment-token and exact 1Password-token providers remain supported.
+
+Aminet `Short:` descriptions must contain at most 40 characters (excluding
+the field name and padding). The readme generator enforces this limit before
+preparation or submission. See http://wiki.aminet.net/Uploading_instructions.
+
+Before every Aminet submission, follow [the Aminet checklist](docs/AMINET.md).
+Readme generation and FTP preflight enforce the mechanical rules, including
+Unix LhA validation and locally recorded update intervals. Content rights and
+external publication history still require review against the live rules.

@@ -12,6 +12,7 @@
 #define AH_PROFILE_NEVER 24 /* from-hour value: no time-of-day switching */
 struct AHPageProfile {char name[33];unsigned int profile,from,until;};
 struct AHPageProfiles {unsigned int count;struct AHPageProfile pages[AH_DASH_PAGES];};
+int ah_profiles_load_strict(struct AHPageProfiles*,const char*);
 int ah_profiles_load(struct AHPageProfiles *p,const char *path);
 int ah_profiles_save(const struct AHPageProfiles *p,const char *path);
 /* Settings of a page (defaults when it has none). */

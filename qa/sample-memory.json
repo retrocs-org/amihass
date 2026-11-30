@@ -1,5 +1,5 @@
 {
-  "name": "AmiHASS 0.3 sample-memory stability",
+  "name": "AmiHASS 0.4 sample-memory stability",
   "application": "QATests:AmiHASSConnectionCheck",
   "arguments": [
     "SAMPLE-MEMORY"

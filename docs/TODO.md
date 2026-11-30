@@ -1,5 +1,32 @@
 # AmiHASS roadmap
 
+## Completed priorities for 0.4
+
+- [x] Optional asynchronous AmiNotis connection alerts and persistent-notification forwarding.
+
+- [x] Load per-home pages and schedules with unsaved-edit protection.
+- [x] Preview tile footprints and explain conflicts; move large tiles one cell.
+- [x] Inspect all backup pages, favourites, schedules and access settings before restore.
+
+- [x] Repair confirmed missing Dashboard entities while preserving tile settings.
+
+Implementation status for 0.4. Published 0.3 artifacts remain unchanged.
+
+- [x] Measure discovery, idle requests and camera memory on emulated 68020/68030 profiles; verify actual 640x256 screens.
+- [x] Add a concise connection timeline showing retries, transport fallback and last successful request.
+- [x] Preview changes when refreshing a generated room page, preserving manually edited tiles.
+- [x] Add keyboard navigation and check window layouts on smaller Workbench screens.
+- [x] Let individual camera tiles override the global refresh interval.
+- [x] Add website troubleshooting for connection, certificate and installation failures.
+- [x] Bind Dashboard layouts and scoped requests to the intended server.
+- [x] Add Kelvin warm/cool white controls with capability checks and readback.
+- [x] Add spanned tiles, larger previews and matching keyboard navigation.
+- [x] Bundle credential-free Dashboard settings with recoverable restore.
+- [x] Add large tile text and explicit state indicators.
+- [x] Link website guides and known issues to the published release version.
+- [x] Show a compact website capability table for controls, snapshots and SDK interfaces.
+- [x] Identify screenshot versions and explain stable releases versus development builds on the website.
+
 ## Completed and verified
 
 - [x] Separate bridge service and Preferences with persistent component paths.

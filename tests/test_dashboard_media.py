@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,subprocess,tempfile
 root=Path(__file__).resolve().parents[1]
-s=(root/'src/dashboard.c').read_text();a=s.index('static int media_controls(');b=s.index('static void control_dialog(',a)
+s=(root/'src/dashboard.c').read_text();a=s.index('static int media_controls(');b=s.index('static void white_controls(',a)
 code=r'''
 #include <assert.h>
 #include <stdio.h>

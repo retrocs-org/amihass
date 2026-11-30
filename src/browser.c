@@ -221,7 +221,7 @@ static struct Browser *open_browser(int sample)
  {static const char *labels[]={"Previous","Next","Refresh","Open","Close"};static const int ids[]={103,104,105,101,102};
  for(i=0;i<5;++i){ng.ng_TopEdge=height-32;ng.ng_Height=22;ng.ng_Width=(width-24)/5-6;ng.ng_LeftEdge=12+(int)i*(width-24)/5;ng.ng_GadgetText=(STRPTR)ah_tx((const char *)((STRPTR)labels[i]));ng.ng_Flags=PLACETEXT_IN;ng.ng_GadgetID=ids[i];
  last=CreateGadget(BUTTON_KIND,last,&ng,TAG_DONE);if(!last)goto failed;if(i==0)b->previous=last;if(i==1)b->next=last;if(i==3)b->details=last;}}
- b->window=OpenWindowTags(NULL,WA_Title,(ULONG)ah_tx((const char *)((sample ? "AmiHASS Browser 0.3 - Sample data":"AmiHASS Browser 0.3 - Devices"))),WA_PubScreen,(ULONG)b->screen,WA_Left,(b->screen->Width-width)/2,WA_Top,b->screen->BarHeight+10,WA_Width,width,WA_Height,height,WA_Flags,WFLG_CLOSEGADGET|WFLG_DRAGBAR|WFLG_DEPTHGADGET|WFLG_ACTIVATE|WFLG_SMART_REFRESH,WA_IDCMP,LISTVIEWIDCMP|STRINGIDCMP|CYCLEIDCMP|BUTTONIDCMP|IDCMP_CLOSEWINDOW|IDCMP_RAWKEY,WA_Gadgets,(ULONG)b->gadgets,TAG_DONE);
+ b->window=OpenWindowTags(NULL,WA_Title,(ULONG)ah_tx((const char *)((sample ? "AmiHASS Browser 0.4 - Sample data":"AmiHASS Browser 0.4 - Devices"))),WA_PubScreen,(ULONG)b->screen,WA_Left,(b->screen->Width-width)/2,WA_Top,b->screen->BarHeight+10,WA_Width,width,WA_Height,height,WA_Flags,WFLG_CLOSEGADGET|WFLG_DRAGBAR|WFLG_DEPTHGADGET|WFLG_ACTIVATE|WFLG_SMART_REFRESH,WA_IDCMP,LISTVIEWIDCMP|STRINGIDCMP|CYCLEIDCMP|BUTTONIDCMP|IDCMP_CLOSEWINDOW|IDCMP_RAWKEY,WA_Gadgets,(ULONG)b->gadgets,TAG_DONE);
  if(!b->window)goto failed;GT_RefreshWindow(b->window,NULL);filter_rows(b,"");return b;
 failed:
  if(b->gadgets)FreeGadgets(b->gadgets);if(b->visual)FreeVisualInfo(b->visual);if(b->screen)UnlockPubScreen(NULL,b->screen);FreeVec(b);return NULL;
@@ -272,7 +272,7 @@ int main(int argc,char **argv)
    if(cls==IDCMP_RAWKEY && code==0x5F)ah_help_open();
    if(cls==IDCMP_CLOSEWINDOW || (cls==IDCMP_RAWKEY && code==0x45) || id==102){done=1;break;}
    if(id==1 && code<b->count)b->selected=code;
-   if(id==6 && code<2){int previous=b->live.sample_mode;ah_browser_live_close(&b->live);ah_browser_live_init(&b->live);b->live.sample_mode=previous;b->sample=0;b->device_view=code==0;b->selected_device[0]=0;SetWindowTitles(b->window,(STRPTR)ah_tx((const char *)(b->sample ? "AmiHASS Browser 0.3 - Sample data":(b->device_view ? "AmiHASS Browser 0.3 - Devices":"AmiHASS Browser 0.3 - Entities"))),(STRPTR)-1);filter_rows(b,((struct StringInfo *)b->search->SpecialInfo)->Buffer);}
+   if(id==6 && code<2){int previous=b->live.sample_mode;ah_browser_live_close(&b->live);ah_browser_live_init(&b->live);b->live.sample_mode=previous;b->sample=0;b->device_view=code==0;b->selected_device[0]=0;SetWindowTitles(b->window,(STRPTR)ah_tx((const char *)(b->sample ? "AmiHASS Browser 0.4 - Sample data":(b->device_view ? "AmiHASS Browser 0.4 - Devices":"AmiHASS Browser 0.4 - Entities"))),(STRPTR)-1);filter_rows(b,((struct StringInfo *)b->search->SpecialInfo)->Buffer);}
    if(id==8){char id[96],name[64];ah_browser_live_close(&b->live);if(ah_catalogue_choose(AMIHASS_LABELS,b->live.label,id,name,0)){strcpy(b->live.label,id);strcpy(b->label_text,id[0]?name:"All labels");RefreshGList(b->label,b->window,NULL,1);}filter_rows(b,((struct StringInfo *)b->search->SpecialInfo)->Buffer);}
    if(id==7){if(code==0)set_room(b,"","");else choose_room(b,0);filter_rows(b,((struct StringInfo *)b->search->SpecialInfo)->Buffer);}
    if(id==3 || id==4 || id==100 || id==105)filter_rows(b,((struct StringInfo *)b->search->SpecialInfo)->Buffer);

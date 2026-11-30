@@ -35,7 +35,7 @@ const char *amihass_display_state(const struct AmiHASSEntity *entity);
 int amihass_available(const struct AmiHASSEntity *entity);
 /* QUERY replies include optional control metadata in items[]; ABI 1 is unchanged.
  * Numeric temperature values are hundredths of the server's native unit. */
-struct AHControls {int brightness,color,temperature,level,level_known,color_known;unsigned long rgb;long target,minimum,maximum,step;char unit[16];int fan_speed,speed,speed_known,position,position_value,position_known,cover_open,cover_close,cover_stop;int media_play,media_pause,media_previous,media_next,media_volume,volume,volume_known;char media_title[64],media_artist[64];int lock,unlock,lock_open,press;unsigned long delivery;int step_default;unsigned int hvac_modes;int alarm;};
+struct AHControls {int brightness,color,temperature,level,level_known,color_known;unsigned long rgb;long target,minimum,maximum,step;char unit[16];int fan_speed,speed,speed_known,position,position_value,position_known,cover_open,cover_close,cover_stop;int media_play,media_pause,media_previous,media_next,media_volume,volume,volume_known;char media_title[64],media_artist[64];int lock,unlock,lock_open,press;unsigned long delivery;int step_default;unsigned int hvac_modes;int alarm;int white_temperature,kelvin_known;long kelvin,kelvin_min,kelvin_max;};
 int amihass_number(const char *text,long *value);
 void amihass_number_text(long value,char out[40]);
 void amihass_controls(const char *json,struct AHControls *controls);

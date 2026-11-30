@@ -1,5 +1,5 @@
 {
-  "name": "AmiHASS 0.3 sample-only long-running client stability",
+  "name": "AmiHASS 0.4 sample-only long-running client stability",
   "application": "QATests:AmiHASSConnectionCheck",
   "arguments": ["SAMPLE-STABILITY"],
   "timeoutSeconds": 480,

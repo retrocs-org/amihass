@@ -1,4 +1,4 @@
-# AmiHASS 0.3
+# AmiHASS 0.4
 
 A shared Home Assistant bridge for Classic AmigaOS 3.x and 68000 or better.
 AmiHASSService runs the bridge, AmiHASSPrefs manages its settings and status,
@@ -239,18 +239,18 @@ Dashboard Controls supports light brightness, RGB color and single-target heater
 
 Server tokens are hidden by default with Show/Hide. Dashboard closing protects unsaved layouts with Save, Discard and Keep Editing.
 
-Selected-entity push updates were investigated; [findings and measurements](docs/SELECTED_UPDATES.md) describe the required native worker. Version 0.3 retains selected-entity REST polling.
+REST polling is the default. Optional selected-entity WebSocket updates use the native worker with REST fallback; see [transport details](docs/SELECTED_UPDATES.md).
 
 ## Release packaging
 
 See [RELEASING.md](RELEASING.md) for the build, verification, preparation and
-publication workflow. The main download is `AmiHASS-0.3.lha`; the client SDK
-is a separate `AmiHASS-0.3-sdk.zip`. Both include SHA-256 checksum files.
+publication workflow. The main download is `AmiHASS-0.4.lha`; the client SDK
+is a separate `AmiHASS-0.4-sdk.zip`. Both include SHA-256 checksum files.
 
 The native SDK also exposes fan speed and cover position/open/close/stop when
 the selected entity advertises those features. NovaDock uses these structured
 bridge controls. They also work with the shared offline sample fan and cover.
-The service remains version 0.3 and its Exec message ABI remains version 1.
+The service remains version 0.4 and its Exec message ABI remains version 1.
 
 ## Shared polling and action feedback
 
@@ -366,3 +366,15 @@ Fast RAM drop, not an exact allocation measurement for one process.
 
 Preferences includes retry timing, Reconnect now and a local installation Health Check.
 Dashboard tiles show confirmed/cached age and can swap positions across pages.
+
+Development 0.4 adds non-destructive room-page merges, per-tile camera intervals,
+keyboard navigation and a connection timeline. See the [usage guide](docs/USAGE.md)
+and [sample performance checks](docs/PERFORMANCE.md). Stable downloads continue
+to follow published releases.
+
+### In development: 0.4
+
+Dashboard source binding prevents cross-server requests. New options add warm/cool
+white, larger tiles, large text and clear state indicators. Complete `.ahsafe`
+backups include favourites, schedules and refresh settings without credentials.
+Published-release guides on the website follow the matching GitHub tag.
