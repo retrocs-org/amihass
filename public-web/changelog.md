@@ -12,6 +12,9 @@ Website changes are tracked separately from the application changelog.
 
 ### Enhancements
 
+- Align the controls reference, shorten descriptions and stack rows on phones.
+- Refresh cached styles automatically after website updates.
+
 - Link each download, including earlier releases, to matching guides and known issues.
 
 - Label screenshots with their captured app version.
